@@ -1,0 +1,522 @@
+const express = require('express');
+const { getDb } = require('../db/database');
+const {
+  hashPassword,
+  formatSriLankaWhatsApp,
+  sanitizeHttpUrl,
+  normalizeGoogleMapsLocation
+} = require('../utils/security');
+const { createUploader, toUploadUrl } = require('../utils/upload');
+const { createWhatsAppNotification, buildWhatsAppUrl, getAdminWhatsAppContact } = require('../utils/whatsapp');
+const { createRateLimiter } = require('../middleware/auth');
+
+const router = express.Router();
+const businessUploader = createUploader('businesses');
+
+const registerLimiter = createRateLimiter({ windowMs: 15 * 60_000, max: 20, keyPrefix: 'reg' });
+const feedbackLimiter = createRateLimiter({ windowMs: 10 * 60_000, max: 30, keyPrefix: 'fb' });
+
+function sanitizeBusinessRow(row) {
+  if (!row) return null;
+  const { owner_password_hash, ...safe } = row;
+  return {
+    ...safe,
+    whatsapp_url: buildWhatsAppUrl(
+      safe.whatsapp,
+      `Hello ${safe.business_name}, I found your business on AtoZlk Market Place.`
+    )
+  };
+}
+
+router.get('/bootstrap', (_req, res) => {
+  const db = getDb();
+  const categories = db
+    .prepare('SELECT * FROM categories WHERE is_active = 1 ORDER BY sort_order ASC, id ASC')
+    .all();
+  const subcategories = db
+    .prepare('SELECT * FROM subcategories WHERE is_active = 1 ORDER BY sort_order ASC, id ASC')
+    .all();
+
+  const catCounts = db
+    .prepare("SELECT category_id, COUNT(*) AS cnt FROM businesses WHERE status = 'approved' GROUP BY category_id")
+    .all();
+  const countMap = new Map(catCounts.map((r) => [r.category_id, r.cnt]));
+
+  const subsByCat = new Map();
+  for (const sub of subcategories) {
+    if (!subsByCat.has(sub.category_id)) subsByCat.set(sub.category_id, []);
+    subsByCat.get(sub.category_id).push(sub);
+  }
+
+  const enrichedCategories = categories.map((c) => ({
+    ...c,
+    business_count: countMap.get(c.id) || 0,
+    subcategories: subsByCat.get(c.id) || []
+  }));
+
+  const provinces = db.prepare('SELECT * FROM provinces ORDER BY sort_order ASC, name_en ASC').all();
+  const siteImages = db
+    .prepare('SELECT * FROM site_images WHERE is_active = 1 ORDER BY section ASC, sort_order ASC, id ASC')
+    .all();
+
+  const today = new Date().toISOString().slice(0, 10);
+  const advertisements = db
+    .prepare(`
+      SELECT * FROM advertisements
+      WHERE is_published = 1
+        AND (start_date = '' OR start_date <= ?)
+        AND (end_date = '' OR end_date >= ?)
+      ORDER BY sort_order ASC, id DESC
+    `)
+    .all(today, today);
+
+  const featuredBusinesses = db
+    .prepare(`
+      SELECT b.id, b.business_name, b.description, b.owner_name, b.phone, b.whatsapp, b.email,
+             b.category_id, b.subcategory_id, b.province_id, b.district_id, b.ds_division_id, b.town_id,
+             b.full_address, b.google_maps_url, b.website_url, b.logo_url, b.photo1_url, b.photo2_url,
+             b.is_featured, b.featured_order, b.featured_image_url, b.created_at,
+             c.name_en AS category_en, c.name_si AS category_si, c.name_ta AS category_ta,
+             sc.name_en AS subcategory_en, sc.name_si AS subcategory_si, sc.name_ta AS subcategory_ta,
+             p.name_en AS province_en, p.name_si AS province_si, p.name_ta AS province_ta,
+             d.name_en AS district_en, d.name_si AS district_si, d.name_ta AS district_ta,
+             ds.name_en AS ds_division_en, t.name_en AS town_en,
+             COALESCE((SELECT ROUND(AVG(r.rating), 1) FROM reviews r WHERE r.business_id = b.id AND r.status = 'published'), 0) AS avg_rating,
+             COALESCE((SELECT COUNT(*) FROM reviews r WHERE r.business_id = b.id AND r.status = 'published'), 0) AS review_count
+      FROM businesses b
+      JOIN categories c ON c.id = b.category_id
+      LEFT JOIN subcategories sc ON sc.id = b.subcategory_id
+      JOIN provinces p ON p.id = b.province_id
+      JOIN districts d ON d.id = b.district_id
+      JOIN ds_divisions ds ON ds.id = b.ds_division_id
+      JOIN towns t ON t.id = b.town_id
+      WHERE b.status = 'approved' AND b.is_featured = 1
+      ORDER BY b.featured_order ASC, b.id DESC
+      LIMIT 12
+    `)
+    .all()
+    .map(sanitizeBusinessRow);
+
+  const adminContact = getAdminWhatsAppContact();
+  const adInquiryMessage =
+    'Hello Admin (AtoZlk Market Place), I would like to request information about advertising my business on AtoZlk Market Place.';
+
+  res.json({
+    categories: enrichedCategories,
+    provinces,
+    siteImages,
+    advertisements,
+    featuredBusinesses,
+    adminContact: {
+      name: adminContact.name,
+      phone: adminContact.phone,
+      whatsapp: adminContact.whatsapp,
+      email: adminContact.email,
+      adWhatsAppUrl: buildWhatsAppUrl(adminContact.whatsapp, adInquiryMessage)
+    }
+  });
+});
+
+// Dependent Location Endpoints
+router.get('/locations/provinces', (_req, res) => {
+  const db = getDb();
+  res.json(db.prepare('SELECT * FROM provinces ORDER BY sort_order ASC, name_en ASC').all());
+});
+
+router.get('/locations/districts', (req, res) => {
+  const db = getDb();
+  const provinceId = Number(req.query.provinceId);
+  if (!provinceId) return res.json([]);
+  res.json(
+    db.prepare('SELECT * FROM districts WHERE province_id = ? ORDER BY sort_order ASC, name_en ASC').all(provinceId)
+  );
+});
+
+router.get('/locations/ds-divisions', (req, res) => {
+  const db = getDb();
+  const districtId = Number(req.query.districtId);
+  if (!districtId) return res.json([]);
+  res.json(
+    db.prepare('SELECT * FROM ds_divisions WHERE district_id = ? ORDER BY sort_order ASC, name_en ASC').all(districtId)
+  );
+});
+
+router.get('/locations/towns', (req, res) => {
+  const db = getDb();
+  const dsDivisionId = Number(req.query.dsDivisionId);
+  if (!dsDivisionId) return res.json([]);
+  res.json(
+    db.prepare('SELECT * FROM towns WHERE ds_division_id = ? ORDER BY sort_order ASC, name_en ASC').all(dsDivisionId)
+  );
+});
+
+router.get('/businesses', (req, res) => {
+  const db = getDb();
+  const { q, categoryId, subcategoryId, provinceId, districtId, dsDivisionId, townId, featured, sort } = req.query;
+
+  const where = ["b.status = 'approved'"];
+  const params = [];
+
+  if (q && String(q).trim()) {
+    const term = `%${String(q).trim()}%`;
+    where.push('(b.business_name LIKE ? OR b.description LIKE ? OR b.full_address LIKE ? OR t.name_en LIKE ? OR c.name_en LIKE ?)');
+    params.push(term, term, term, term, term);
+  }
+  if (Number(categoryId)) {
+    where.push('b.category_id = ?');
+    params.push(Number(categoryId));
+  }
+  if (Number(subcategoryId)) {
+    where.push('b.subcategory_id = ?');
+    params.push(Number(subcategoryId));
+  }
+  if (Number(provinceId)) {
+    where.push('b.province_id = ?');
+    params.push(Number(provinceId));
+  }
+  if (Number(districtId)) {
+    where.push('b.district_id = ?');
+    params.push(Number(districtId));
+  }
+  if (Number(dsDivisionId)) {
+    where.push('b.ds_division_id = ?');
+    params.push(Number(dsDivisionId));
+  }
+  if (Number(townId)) {
+    where.push('b.town_id = ?');
+    params.push(Number(townId));
+  }
+  if (featured === '1') {
+    where.push('b.is_featured = 1');
+  }
+
+  let orderBy = 'b.is_featured DESC, b.featured_order ASC, b.created_at DESC';
+  if (sort === 'rating') {
+    orderBy = 'avg_rating DESC, review_count DESC, b.created_at DESC';
+  } else if (sort === 'newest') {
+    orderBy = 'b.created_at DESC';
+  }
+
+  const sql = `
+    SELECT b.id, b.business_name, b.description, b.owner_name, b.phone, b.whatsapp, b.email,
+           b.category_id, b.subcategory_id, b.province_id, b.district_id, b.ds_division_id, b.town_id,
+           b.full_address, b.google_maps_url, b.website_url, b.logo_url, b.photo1_url, b.photo2_url,
+           b.is_featured, b.featured_order, b.featured_image_url, b.views_count, b.created_at,
+           c.name_en AS category_en, c.name_si AS category_si, c.name_ta AS category_ta,
+           sc.name_en AS subcategory_en, sc.name_si AS subcategory_si, sc.name_ta AS subcategory_ta,
+           p.name_en AS province_en, p.name_si AS province_si, p.name_ta AS province_ta,
+           d.name_en AS district_en, d.name_si AS district_si, d.name_ta AS district_ta,
+           ds.name_en AS ds_division_en, t.name_en AS town_en,
+           COALESCE((SELECT ROUND(AVG(r.rating), 1) FROM reviews r WHERE r.business_id = b.id AND r.status = 'published'), 0) AS avg_rating,
+           COALESCE((SELECT COUNT(*) FROM reviews r WHERE r.business_id = b.id AND r.status = 'published'), 0) AS review_count
+    FROM businesses b
+    JOIN categories c ON c.id = b.category_id
+    LEFT JOIN subcategories sc ON sc.id = b.subcategory_id
+    JOIN provinces p ON p.id = b.province_id
+    JOIN districts d ON d.id = b.district_id
+    JOIN ds_divisions ds ON ds.id = b.ds_division_id
+    JOIN towns t ON t.id = b.town_id
+    WHERE ${where.join(' AND ')}
+    ORDER BY ${orderBy}
+    LIMIT 100
+  `;
+
+  const rows = db.prepare(sql).all(...params).map(sanitizeBusinessRow);
+  res.json(rows);
+});
+
+router.get('/businesses/:id', (req, res) => {
+  const db = getDb();
+  const id = Number(req.params.id);
+  if (!id) return res.status(400).json({ error: 'INVALID_ID', message: 'Invalid business ID.' });
+
+  const business = db
+    .prepare(`
+      SELECT b.id, b.business_name, b.description, b.owner_name, b.phone, b.whatsapp, b.email,
+             b.category_id, b.subcategory_id, b.province_id, b.district_id, b.ds_division_id, b.town_id,
+             b.full_address, b.google_maps_url, b.website_url, b.logo_url, b.photo1_url, b.photo2_url,
+             b.is_featured, b.featured_order, b.featured_image_url, b.views_count, b.created_at,
+             c.name_en AS category_en, c.name_si AS category_si, c.name_ta AS category_ta,
+             sc.name_en AS subcategory_en, sc.name_si AS subcategory_si, sc.name_ta AS subcategory_ta,
+             p.name_en AS province_en, p.name_si AS province_si, p.name_ta AS province_ta,
+             d.name_en AS district_en, d.name_si AS district_si, d.name_ta AS district_ta,
+             ds.name_en AS ds_division_en, t.name_en AS town_en
+      FROM businesses b
+      JOIN categories c ON c.id = b.category_id
+      LEFT JOIN subcategories sc ON sc.id = b.subcategory_id
+      JOIN provinces p ON p.id = b.province_id
+      JOIN districts d ON d.id = b.district_id
+      JOIN ds_divisions ds ON ds.id = b.ds_division_id
+      JOIN towns t ON t.id = b.town_id
+      WHERE b.id = ? AND b.status = 'approved'
+    `)
+    .get(id);
+
+  if (!business) {
+    return res.status(404).json({ error: 'BUSINESS_NOT_FOUND', message: 'Approved business not found.' });
+  }
+
+  db.prepare('UPDATE businesses SET views_count = views_count + 1 WHERE id = ?').run(id);
+
+  const reviews = db
+    .prepare(`
+      SELECT id, reviewer_name, rating, comment, created_at
+      FROM reviews
+      WHERE business_id = ? AND status = 'published'
+      ORDER BY created_at DESC, id DESC
+    `)
+    .all(id);
+
+  const stats = db
+    .prepare("SELECT COALESCE(ROUND(AVG(rating), 1), 0) AS avg_rating, COUNT(*) AS review_count FROM reviews WHERE business_id = ? AND status = 'published'")
+    .get(id);
+
+  res.json({
+    ...sanitizeBusinessRow(business),
+    avg_rating: stats.avg_rating,
+    review_count: stats.review_count,
+    reviews
+  });
+});
+
+router.post(
+  '/businesses/register',
+  registerLimiter,
+  businessUploader.fields([
+    { name: 'logo', maxCount: 1 },
+    { name: 'photo1', maxCount: 1 },
+    { name: 'photo2', maxCount: 1 }
+  ]),
+  async (req, res) => {
+    const db = getDb();
+    const b = req.body || {};
+
+    const requiredFields = [
+      'owner_name',
+      'phone',
+      'whatsapp',
+      'email',
+      'owner_password',
+      'category_id',
+      'business_name',
+      'description',
+      'province_id',
+      'district_id',
+      'ds_division_id',
+      'town_id',
+      'full_address',
+      'google_maps_location'
+    ];
+
+    for (const field of requiredFields) {
+      if (!b[field] || !String(b[field]).trim()) {
+        return res.status(400).json({
+          error: 'MISSING_REQUIRED_FIELDS',
+          field,
+          message: `Missing required field: ${field}`
+        });
+      }
+    }
+
+    if (String(b.owner_password).length < 6) {
+      return res.status(400).json({
+        error: 'WEAK_PASSWORD',
+        message: 'Owner portal password must be at least 6 characters.'
+      });
+    }
+
+    const email = String(b.email).trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ error: 'INVALID_EMAIL', message: 'Please enter a valid email address.' });
+    }
+
+    const files = req.files || {};
+    if (!files.logo?.[0] || !files.photo1?.[0] || !files.photo2?.[0]) {
+      return res.status(400).json({
+        error: 'IMAGES_REQUIRED',
+        message: 'Business Logo, Shop Photo 1, and Shop Photo 2 are all required.'
+      });
+    }
+
+    // Verify category, subcategory, and location hierarchy integrity
+    const categoryId = Number(b.category_id);
+    const subcategoryId = b.subcategory_id ? Number(b.subcategory_id) : null;
+    const provinceId = Number(b.province_id);
+    const districtId = Number(b.district_id);
+    const dsDivisionId = Number(b.ds_division_id);
+    const townId = Number(b.town_id);
+
+    const validCategory = db.prepare('SELECT id FROM categories WHERE id = ? AND is_active = 1').get(categoryId);
+    if (!validCategory) {
+      return res.status(400).json({ error: 'INVALID_CATEGORY', message: 'Selected category is invalid.' });
+    }
+
+    if (subcategoryId) {
+      const validSub = db
+        .prepare('SELECT id FROM subcategories WHERE id = ? AND category_id = ? AND is_active = 1')
+        .get(subcategoryId, categoryId);
+      if (!validSub) {
+        return res.status(400).json({ error: 'INVALID_SUBCATEGORY', message: 'Selected subcategory does not match category.' });
+      }
+    }
+
+    const validTownHierarchy = db
+      .prepare(`
+        SELECT t.id
+        FROM towns t
+        JOIN ds_divisions ds ON ds.id = t.ds_division_id
+        JOIN districts d ON d.id = ds.district_id
+        JOIN provinces p ON p.id = d.province_id
+        WHERE t.id = ? AND ds.id = ? AND d.id = ? AND p.id = ?
+      `)
+      .get(townId, dsDivisionId, districtId, provinceId);
+
+    if (!validTownHierarchy) {
+      return res.status(400).json({
+        error: 'INVALID_LOCATION_HIERARCHY',
+        message: 'Selected Province, District, DS Division, and Town do not match.'
+      });
+    }
+
+    const mapsUrl = normalizeGoogleMapsLocation(b.google_maps_location);
+    if (!mapsUrl) {
+      return res.status(400).json({ error: 'INVALID_MAPS_URL', message: 'Please provide a valid Google Maps link or location.' });
+    }
+
+    const websiteUrl = b.website_url ? sanitizeHttpUrl(b.website_url) : '';
+    if (b.website_url && String(b.website_url).trim() && !websiteUrl) {
+      return res.status(400).json({ error: 'INVALID_WEBSITE_URL', message: 'Please provide a valid website URL.' });
+    }
+
+    const logoUrl = toUploadUrl(files.logo[0].path);
+    const photo1Url = toUploadUrl(files.photo1[0].path);
+    const photo2Url = toUploadUrl(files.photo2[0].path);
+
+    const info = db
+      .prepare(`
+        INSERT INTO businesses (
+          owner_name, phone, whatsapp, email, owner_password_hash,
+          category_id, subcategory_id, business_name, description,
+          province_id, district_id, ds_division_id, town_id,
+          full_address, google_maps_url, website_url,
+          logo_url, photo1_url, photo2_url, status
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')
+      `)
+      .run(
+        String(b.owner_name).trim(),
+        String(b.phone).trim(),
+        formatSriLankaWhatsApp(b.whatsapp) || String(b.whatsapp).trim(),
+        email,
+        hashPassword(b.owner_password),
+        categoryId,
+        subcategoryId,
+        String(b.business_name).trim(),
+        String(b.description).trim(),
+        provinceId,
+        districtId,
+        dsDivisionId,
+        townId,
+        String(b.full_address).trim(),
+        mapsUrl,
+        websiteUrl,
+        logoUrl,
+        photo1Url,
+        photo2Url
+      );
+
+    const businessId = Number(info.lastInsertRowid);
+    const admin = getAdminWhatsAppContact();
+    await createWhatsAppNotification({
+      eventType: 'new_business_submission',
+      recipientRole: 'admin',
+      recipientPhone: admin.whatsapp,
+      recipientEmail: admin.email,
+      businessId,
+      messageText: `AtoZlk Market Place: New business registration pending approval!\nBusiness: ${String(b.business_name).trim()}\nOwner: ${String(b.owner_name).trim()}\nPhone: ${String(b.phone).trim()}`
+    });
+
+    res.status(201).json({
+      ok: true,
+      id: businessId,
+      status: 'pending',
+      message: 'Business submitted successfully and is pending Admin review.'
+    });
+  }
+);
+
+router.post('/businesses/:id/reviews', feedbackLimiter, async (req, res) => {
+  const db = getDb();
+  const businessId = Number(req.params.id);
+  const { reviewer_name, rating, comment } = req.body || {};
+
+  const biz = db.prepare("SELECT id, business_name FROM businesses WHERE id = ? AND status = 'approved'").get(businessId);
+  if (!biz) {
+    return res.status(404).json({ error: 'BUSINESS_NOT_FOUND', message: 'Business not found.' });
+  }
+
+  const numRating = Number(rating);
+  if (!reviewer_name || !String(reviewer_name).trim() || !Number.isInteger(numRating) || numRating < 1 || numRating > 5) {
+    return res.status(400).json({ error: 'INVALID_REVIEW', message: 'Reviewer name and rating (1-5) are required.' });
+  }
+
+  const info = db
+    .prepare(`
+      INSERT INTO reviews (business_id, reviewer_name, rating, comment, status)
+      VALUES (?, ?, ?, ?, 'published')
+    `)
+    .run(businessId, String(reviewer_name).trim(), numRating, String(comment || '').trim());
+
+  const admin = getAdminWhatsAppContact();
+  await createWhatsAppNotification({
+    eventType: 'new_review',
+    recipientRole: 'admin',
+    recipientPhone: admin.whatsapp,
+    recipientEmail: admin.email,
+    businessId,
+    messageText: `AtoZlk Market Place: New ${numRating}-star review for "${biz.business_name}" by ${String(reviewer_name).trim()}.`
+  });
+
+  res.status(201).json({ ok: true, id: Number(info.lastInsertRowid) });
+});
+
+router.post('/businesses/:id/report', feedbackLimiter, async (req, res) => {
+  const db = getDb();
+  const businessId = Number(req.params.id);
+  const { reporter_name, reporter_contact, reason, details } = req.body || {};
+
+  const biz = db.prepare("SELECT id, business_name FROM businesses WHERE id = ? AND status = 'approved'").get(businessId);
+  if (!biz) {
+    return res.status(404).json({ error: 'BUSINESS_NOT_FOUND', message: 'Business not found.' });
+  }
+
+  if (!reporter_name || !String(reporter_name).trim() || !reason || !String(reason).trim()) {
+    return res.status(400).json({ error: 'INVALID_REPORT', message: 'Name and reason are required.' });
+  }
+
+  const info = db
+    .prepare(`
+      INSERT INTO reports (business_id, reporter_name, reporter_contact, reason, details, status)
+      VALUES (?, ?, ?, ?, ?, 'open')
+    `)
+    .run(
+      businessId,
+      String(reporter_name).trim(),
+      String(reporter_contact || '').trim(),
+      String(reason).trim(),
+      String(details || '').trim()
+    );
+
+  const admin = getAdminWhatsAppContact();
+  await createWhatsAppNotification({
+    eventType: 'new_report',
+    recipientRole: 'admin',
+    recipientPhone: admin.whatsapp,
+    recipientEmail: admin.email,
+    businessId,
+    messageText: `AtoZlk Market Place ALERT: Business "${biz.business_name}" was reported.\nReason: ${String(reason).trim()}\nReporter: ${String(reporter_name).trim()}`
+  });
+
+  res.status(201).json({ ok: true, id: Number(info.lastInsertRowid) });
+});
+
+module.exports = router;

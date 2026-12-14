@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400">
+  <defs>
+    <linearGradient id="g-cars-vehicles-vehicle-sales-showrooms" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#b91c1c"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="400" rx="24" fill="url(#g-cars-vehicles-vehicle-sales-showrooms)"/>
+  <circle cx="540" cy="80" r="110" fill="rgba(255,255,255,0.08)"/>
+  <circle cx="110" cy="340" r="90" fill="rgba(255,255,255,0.06)"/>
+  <text x="56" y="165" font-size="88" font-family="Segoe UI Emoji, Apple Color Emoji, sans-serif">🚗</text>
+  <text x="56" y="255" font-size="34" font-weight="700" fill="#ffffff" font-family="system-ui, -apple-system, Segoe UI, sans-serif">Vehicle Sales &amp; Showrooms</text>
+  <text x="56" y="298" font-size="18" fill="rgba(255,255,255,0.8)" font-family="system-ui, -apple-system, Segoe UI, sans-serif">AtoZlk Market Place • Sri Lanka</text>
+</svg>

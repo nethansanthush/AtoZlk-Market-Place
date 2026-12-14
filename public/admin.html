@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel — AtoZlk Market Place</title>
+  <link rel="stylesheet" href="/assets/css/main.css">
+  <link rel="stylesheet" href="/assets/css/admin.css">
+</head>
+<body>
+  <!-- Login / Forgot / Reset Screen -->
+  <div id="authScreen" class="auth-screen" style="display:none;">
+    <div class="auth-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
+        <strong style="color:var(--primary);font-size:17px;" data-i18n="admin_title">AtoZlk Admin Panel</strong>
+        <div class="lang-switcher">
+          <button type="button" class="lang-btn active" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="si">සිංහල</button>
+          <button type="button" class="lang-btn" data-lang="ta">தமிழ்</button>
+        </div>
+      </div>
+
+      <div id="authAlert"></div>
+
+      <!-- Login Form -->
+      <form id="adminLoginForm">
+        <h2 style="margin:0 0 14px;" data-i18n="admin_login_title">Admin Sign In</h2>
+        <div class="form-group" style="margin-bottom:12px;">
+          <label data-i18n="admin_email_label"></label>
+          <input type="text" id="loginIdentifier" class="form-control" required autocomplete="username">
+        </div>
+        <div class="form-group" style="margin-bottom:14px;">
+          <label data-i18n="admin_password_label"></label>
+          <input type="password" id="loginPassword" class="form-control" required autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;" data-i18n="admin_login_btn">Sign In to Admin Panel</button>
+        <div style="display:flex;justify-content:space-between;margin-top:14px;font-size:13px;">
+          <button type="button" id="showForgotBtn" style="background:none;border:none;color:var(--primary);font-weight:700;cursor:pointer;padding:0;" data-i18n="admin_forgot_link">Forgot Password?</button>
+          <a href="/" style="color:var(--muted);font-weight:600;" data-i18n="admin_view_site">View Public Site</a>
+        </div>
+      </form>
+
+      <!-- Forgot Password Form -->
+      <form id="forgotPasswordForm" style="display:none;">
+        <h2 style="margin:0 0 8px;" data-i18n="admin_forgot_title">Reset Admin Password</h2>
+        <p style="margin:0 0 14px;color:var(--muted);font-size:13.5px;" data-i18n="admin_forgot_desc"></p>
+        <div class="form-group" style="margin-bottom:14px;">
+          <label data-i18n="admin_email_label"></label>
+          <input type="email" id="forgotEmail" class="form-control" required>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;" data-i18n="admin_send_reset">Send Password Reset</button>
+        <div style="margin-top:14px;text-align:center;">
+          <button type="button" id="backToLoginBtn" style="background:none;border:none;color:var(--primary);font-weight:700;cursor:pointer;" data-i18n="admin_back_login">Back to Sign In</button>
+        </div>
+      </form>
+
+      <!-- Reset Password Form (when ?resetToken= is present) -->
+      <form id="resetPasswordForm" style="display:none;">
+        <h2 style="margin:0 0 14px;" data-i18n="admin_reset_title">Set New Admin Password</h2>
+        <div class="form-group" style="margin-bottom:14px;">
+          <label data-i18n="admin_new_password"></label>
+          <input type="password" id="resetNewPassword" class="form-control" minlength="8" required>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;" data-i18n="admin_save_new_password">Update Password</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Authenticated Admin Dashboard Shell -->
+  <div id="adminShell" class="admin-shell" style="display:none;">
+    <aside class="admin-sidebar">
+      <div class="sidebar-brand">
+        <div style="font-weight:800;font-size:16px;color:#fff;" data-i18n="admin_title">AtoZlk Admin Panel</div>
+        <div id="sidebarAdminInfo" style="font-size:12px;color:#94a3b8;margin-top:4px;"></div>
+      </div>
+
+      <nav class="sidebar-nav" id="adminNav">
+        <button type="button" class="nav-item active" data-section="dashboard"><span data-i18n="nav_adm_dashboard">Dashboard</span></button>
+        <button type="button" class="nav-item" data-section="pending"><span data-i18n="nav_adm_pending">Pending Approvals</span><span class="badge-count" id="badgePending" style="display:none;">0</span></button>
+        <button type="button" class="nav-item" data-section="businesses"><span data-i18n="nav_adm_businesses">Business Listings</span></button>
+        <button type="button" class="nav-item" data-section="categories"><span data-i18n="nav_adm_categories">Categories</span></button>
+        <button type="button" class="nav-item" data-section="subcategories"><span data-i18n="nav_adm_subcategories">Subcategories</span></button>
+        <button type="button" class="nav-item" data-section="locations"><span data-i18n="nav_adm_locations">Location Management</span></button>
+        <button type="button" class="nav-item" data-section="images"><span data-i18n="nav_adm_images">Image Management</span></button>
+        <button type="button" class="nav-item" data-section="ads"><span data-i18n="nav_adm_ads">Advertisements</span></button>
+        <button type="button" class="nav-item" data-section="featured"><span data-i18n="nav_adm_featured">Featured Businesses</span></button>
+        <button type="button" class="nav-item" data-section="reviews"><span data-i18n="nav_adm_reviews">Reviews</span></button>
+        <button type="button" class="nav-item" data-section="reports"><span data-i18n="nav_adm_reports">Reports</span><span class="badge-count" id="badgeReports" style="display:none;">0</span></button>
+        <button type="button" class="nav-item" data-section="notifications"><span data-i18n="nav_adm_notifications">Notifications</span><span class="badge-count" id="badgeNotifs" style="display:none;">0</span></button>
+        <button type="button" class="nav-item" data-section="settings"><span data-i18n="nav_adm_settings">Admin Settings</span></button>
+      </nav>
+
+      <div style="padding-top:12px;border-top:1px solid rgba(255,255,255,0.1);display:flex;flex-direction:column;gap:8px;">
+        <a href="/" class="btn btn-outline btn-sm" style="background:rgba(255,255,255,0.08);color:#fff;border-color:rgba(255,255,255,0.2);" data-i18n="admin_view_site">View Public Site</a>
+        <button type="button" id="adminLogoutBtn" class="btn btn-danger-outline btn-sm" data-i18n="admin_logout">Sign Out</button>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <header class="admin-topbar">
+        <h1 id="sectionTitle" style="margin:0;font-size:20px;">Dashboard</h1>
+        <div class="lang-switcher">
+          <button type="button" class="lang-btn active" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="si">සිංහල</button>
+          <button type="button" class="lang-btn" data-lang="ta">தமிழ்</button>
+        </div>
+      </header>
+      <div class="admin-content" id="adminContent"></div>
+    </main>
+  </div>
+
+  <!-- Admin Reusable Modal (Edit Business / Image Preview / etc.) -->
+  <div class="modal-backdrop" id="adminModal">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 id="adminModalTitle" style="margin:0;"></h2>
+        <button type="button" class="modal-close" id="closeAdminModalBtn">&times;</button>
+      </div>
+      <div id="adminModalBody"></div>
+    </div>
+  </div>
+
+  <script src="/assets/js/api.js"></script>
+  <script src="/assets/js/i18n.js"></script>
+  <script src="/assets/js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AtoZlk Market Place — Sri Lankan Business Discovery &amp; Promotion</title>
+  <link rel="stylesheet" href="/assets/css/main.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand">
+        <div class="brand-mark">A-Z</div>
+        <div>
+          <div class="brand-title" data-i18n="brand_name">AtoZlk Market Place</div>
+          <div class="brand-sub" data-i18n="brand_tagline">Sri Lankan Business Discovery &amp; Promotion Platform</div>
+        </div>
+      </a>
+
+      <nav class="nav-links">
+        <a href="#directory" data-i18n="nav_directory">Discover</a>
+        <a href="#categories" data-i18n="nav_categories">Categories</a>
+        <a href="#featured" data-i18n="nav_featured">Featured</a>
+        <a href="#ads" data-i18n="nav_ads">Advertise</a>
+        <a href="#about" data-i18n="nav_about">About</a>
+        <button type="button" class="nav-link-btn" id="openOwnerPortalBtn" data-i18n="nav_owner_portal">Owner Portal</button>
+        <a href="/admin.html" data-i18n="nav_admin">Admin</a>
+      </nav>
+
+      <div class="header-actions">
+        <div class="lang-switcher" role="group" aria-label="Language Switcher">
+          <button type="button" class="lang-btn active" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="si">සිංහල</button>
+          <button type="button" class="lang-btn" data-lang="ta">தமிழ்</button>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="openRegisterBtn" data-i18n="nav_register">Register Business</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero Banners (Admin Managed) -->
+    <section class="hero-section">
+      <div class="container">
+        <div class="hero-grid" id="heroContainer">
+          <!-- Populated dynamically from Admin-managed site_images -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Search & Dependent Location Filter Panel -->
+    <section class="container">
+      <div class="search-panel">
+        <h2 data-i18n="search_title">Find Trusted Local Businesses Across Sri Lanka</h2>
+        <form id="searchForm">
+          <div class="filter-grid">
+            <input type="text" id="filterKeyword" class="form-control" data-i18n-placeholder="search_keyword_placeholder" placeholder="Search shop name, service, town...">
+            <select id="filterCategory" class="form-select"></select>
+            <select id="filterSubcategory" class="form-select"></select>
+            <select id="filterSort" class="form-select">
+              <option value="featured" data-i18n="sort_featured">Featured First</option>
+              <option value="newest" data-i18n="sort_newest">Newest First</option>
+              <option value="rating" data-i18n="sort_rating">Highest Rated</option>
+            </select>
+
+            <select id="filterProvince" class="form-select"></select>
+            <select id="filterDistrict" class="form-select" disabled></select>
+            <select id="filterDsDivision" class="form-select" disabled></select>
+            <select id="filterTown" class="form-select" disabled></select>
+          </div>
+          <div class="search-actions">
+            <button type="button" id="resetFiltersBtn" class="btn btn-outline btn-sm" data-i18n="btn_reset">Reset</button>
+            <button type="submit" class="btn btn-primary btn-sm" data-i18n="btn_search">Search</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Featured Businesses -->
+    <section id="featured" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 data-i18n="section_featured">Featured Businesses</h2>
+            <p data-i18n="section_featured_sub">Promoted Sri Lankan businesses selected by Admin.</p>
+          </div>
+        </div>
+        <div class="business-grid" id="featuredGrid"></div>
+      </div>
+    </section>
+
+    <!-- Main Business Directory -->
+    <section id="directory" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 data-i18n="section_directory">Business Directory</h2>
+            <p data-i18n="section_directory_sub">Showing approved and active businesses only.</p>
+          </div>
+          <button type="button" id="clearFiltersQuickBtn" class="btn btn-outline btn-sm" data-i18n="btn_clear_filters">Clear Filters</button>
+        </div>
+        <div class="business-grid" id="directoryGrid"></div>
+      </div>
+    </section>
+
+    <!-- Categories (All 22 Categories + Subcategories) -->
+    <section id="categories" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 data-i18n="section_categories">Browse All 22 Business Categories</h2>
+            <p data-i18n="section_categories_sub">Select a main category or subcategory to discover approved businesses near you.</p>
+          </div>
+        </div>
+        <div class="categories-grid" id="categoriesGrid"></div>
+      </div>
+    </section>
+
+    <!-- Promotions & Advertisements -->
+    <section id="ads" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 data-i18n="section_promos">Promotions &amp; Featured Highlights</h2>
+          </div>
+        </div>
+        <div class="promo-grid" id="promoGrid"></div>
+
+        <div class="ads-banner-bar">
+          <div>
+            <h2 style="margin:0 0 6px;" data-i18n="section_ads">Sponsored Advertisements</h2>
+            <p style="margin:0;opacity:0.9;font-size:14px;" data-i18n="section_ads_sub">Want to promote your business banner here? Contact Admin directly on WhatsApp.</p>
+          </div>
+          <a id="contactAdminAdBtn" href="https://wa.me/94775554515" target="_blank" rel="noopener" class="btn btn-whatsapp" data-i18n="btn_contact_admin_ad">
+            Contact Admin to Advertise (WhatsApp)
+          </a>
+        </div>
+        <div class="ads-grid" id="adsGrid"></div>
+      </div>
+    </section>
+
+    <!-- About Section -->
+    <section id="about" class="section">
+      <div class="container">
+        <div class="about-box">
+          <h2 style="margin-top:0;" data-i18n="section_about">About AtoZlk Market Place</h2>
+          <ul style="padding-left:20px;color:var(--muted);">
+            <li data-i18n="about_point_1"></li>
+            <li data-i18n="about_point_2"></li>
+            <li data-i18n="about_point_3"></li>
+          </ul>
+          <div class="about-gallery" id="aboutGallery"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong data-i18n="brand_name">AtoZlk Market Place</strong><br>
+        <span data-i18n="brand_tagline">Sri Lankan Business Discovery &amp; Promotion Platform</span>
+      </div>
+      <div>
+        Admin: <span id="footerAdminName">D.M.J.Nilanpriya</span> •
+        WhatsApp: <a id="footerAdminWa" href="https://wa.me/94775554515" target="_blank" rel="noopener">0775554515</a> •
+        Email: <a id="footerAdminEmail" href="mailto:nilan1616@gmail.com">nilan1616@gmail.com</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Business Detail Modal -->
+  <div class="modal-backdrop" id="businessDetailModal">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <h2 id="detailBizName" style="margin:0;"></h2>
+          <div id="detailBizMeta" style="font-size:13px;color:var(--primary);font-weight:700;margin-top:4px;"></div>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="businessDetailModal">&times;</button>
+      </div>
+      <div id="detailModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Business Registration Modal -->
+  <div class="modal-backdrop" id="registerModal">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <h2 style="margin:0;" data-i18n="reg_title">Register Your Business for Promotion</h2>
+          <p style="margin:4px 0 0;color:var(--muted);font-size:13.5px;" data-i18n="reg_subtitle"></p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="registerModal">&times;</button>
+      </div>
+
+      <div id="regAlert"></div>
+      <form id="registerBusinessForm" enctype="multipart/form-data">
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label data-i18n="reg_owner_name"></label>
+            <input type="text" name="owner_name" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label data-i18n="reg_business_name"></label>
+            <input type="text" name="business_name" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label data-i18n="reg_phone"></label>
+            <input type="text" name="phone" class="form-control" placeholder="07XXXXXXXX" required>
+          </div>
+          <div class="form-group">
+            <label data-i18n="reg_whatsapp"></label>
+            <input type="text" name="whatsapp" class="form-control" placeholder="07XXXXXXXX" required>
+          </div>
+          <div class="form-group">
+            <label data-i18n="reg_email"></label>
+            <input type="email" name="email" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label data-i18n="reg_owner_password"></label>
+            <input type="password" name="owner_password" class="form-control" minlength="6" required>
+          </div>
+          <div class="form-group">
+            <label data-i18n="reg_category"></label>
+            <select name="category_id" id="regCategory" class="form-select" required></select>
+          </div>
+          <div class="form-group">
+            <label data-i18n="reg_subcategory"></label>
+            <select name="subcategory_id" id="regSubcategory" class="form-select"></select>
+          </div>
+          <div class="form-group full">
+            <label data-i18n="reg_description"></label>
+            <textarea name="description" rows="3" class="form-textarea" required></textarea>
+          </div>
+          <div class="form-group">
+            <label data-i18n="reg_province"></label>
+            <select name="province_id" id="regProvince" class="form-select" required></select>
+          </div>
+          <div class="form-group">
+            <label data-i18n="reg_district"></label>
+            <select name="district_id" id="regDistrict" class="form-select" required disabled></select>
+          </div>
+          <div class="form-group">
+            <label data-i18n="reg_ds"></label>
+            <select name="ds_division_id" id="regDsDivision" class="form-select" required disabled></select>
+          </div>
+          <div class="form-group">
+            <label data-i18n="reg_town"></label>
+            <select name="town_id" id="regTown" class="form-select" required disabled></select>
+          </div>
+          <div class="form-group full">
+            <label data-i18n="reg_full_address"></label>
+            <input type="text" name="full_address" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label data-i18n="reg_maps"></label>
+            <input type="text" name="google_maps_location" class="form-control" placeholder="https://maps.google.com/... or 6.9271, 79.8612" required>
+          </div>
+          <div class="form-group">
+            <label data-i18n="reg_website"></label>
+            <input type="text" name="website_url" class="form-control" placeholder="https://example.lk">
+          </div>
+
+          <div class="form-group">
+            <label data-i18n="reg_logo"></label>
+            <input type="file" name="logo" accept="image/jpeg,image/png,image/webp,image/gif" class="form-control reg-file-input" data-preview="prevLogo" required>
+            <img id="prevLogo" class="img-preview" alt="Logo preview" style="display:none;">
+          </div>
+          <div class="form-group">
+            <label data-i18n="reg_photo1"></label>
+            <input type="file" name="photo1" accept="image/jpeg,image/png,image/webp,image/gif" class="form-control reg-file-input" data-preview="prevPhoto1" required>
+            <img id="prevPhoto1" class="img-preview" alt="Photo 1 preview" style="display:none;">
+          </div>
+          <div class="form-group">
+            <label data-i18n="reg_photo2"></label>
+            <input type="file" name="photo2" accept="image/jpeg,image/png,image/webp,image/gif" class="form-control reg-file-input" data-preview="prevPhoto2" required>
+            <img id="prevPhoto2" class="img-preview" alt="Photo 2 preview" style="display:none;">
+          </div>
+        </div>
+        <div style="margin-top:16px;display:flex;justify-content:flex-end;">
+          <button type="submit" class="btn btn-primary" data-i18n="reg_submit">Submit Business for Approval</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Owner Image Portal Modal -->
+  <div class="modal-backdrop" id="ownerPortalModal">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <h2 style="margin:0;" data-i18n="owner_portal_title">Business Owner Image Portal</h2>
+          <p style="margin:4px 0 0;color:var(--muted);font-size:13.5px;" data-i18n="owner_portal_note"></p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="ownerPortalModal">&times;</button>
+      </div>
+      <div id="ownerPortalContent"></div>
+    </div>
+  </div>
+
+  <!-- Report Business Modal -->
+  <div class="modal-backdrop" id="reportModal">
+    <div class="modal-panel" style="max-width:520px;">
+      <div class="modal-header">
+        <h2 style="margin:0;" data-i18n="report_title">Report Business Listing</h2>
+        <button type="button" class="modal-close" data-close-modal="reportModal">&times;</button>
+      </div>
+      <div id="reportAlert"></div>
+      <form id="reportBusinessForm">
+        <input type="hidden" id="reportBusinessId">
+        <div class="form-grid-2">
+          <div class="form-group full">
+            <label data-i18n="report_your_name"></label>
+            <input type="text" id="reportName" class="form-control" required>
+          </div>
+          <div class="form-group full">
+            <label data-i18n="report_contact"></label>
+            <input type="text" id="reportContact" class="form-control">
+          </div>
+          <div class="form-group full">
+            <label data-i18n="report_reason"></label>
+            <input type="text" id="reportReason" class="form-control" required>
+          </div>
+          <div class="form-group full">
+            <label data-i18n="report_details"></label>
+            <textarea id="reportDetails" rows="3" class="form-textarea"></textarea>
+          </div>
+        </div>
+        <div style="margin-top:14px;display:flex;justify-content:flex-end;">
+          <button type="submit" class="btn btn-danger-outline" data-i18n="report_submit">Submit Report</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/assets/js/api.js"></script>
+  <script src="/assets/js/i18n.js"></script>
+  <script src="/assets/js/app.js"></script>
+</body>
+</html>
