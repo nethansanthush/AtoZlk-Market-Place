@@ -25,6 +25,10 @@ function createApp() {
   app.use('/uploads', express.static(config.uploadsDir, { maxAge: '1d' }));
   app.use(express.static(path.join(config.rootDir, 'public')));
 
+  app.get('/api/health', (_req, res) => {
+    res.status(200).json({ ok: true, status: 'healthy' });
+  });
+
   app.use('/api/public', publicRoutes);
   app.use('/api/owner', ownerRoutes);
   app.use('/api/admin', adminRoutes);
@@ -54,9 +58,10 @@ function createApp() {
 }
 
 if (require.main === module) {
+  const PORT = Number(process.env.PORT) || config.port || 3000;
   const app = createApp();
-  app.listen(config.port, () => {
-    console.log(`AtoZlk Market Place running at ${config.baseUrl}`);
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`AtoZlk Market Place running on http://0.0.0.0:${PORT}`);
   });
 }
 
