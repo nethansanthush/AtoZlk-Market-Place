@@ -10,6 +10,7 @@
     featuredBusinesses: [],
     directoryBusinesses: [],
     adminContact: null,
+    selectedHeroIdx: 0,
     filters: {
       q: '',
       categoryId: '',
@@ -54,28 +55,26 @@
   function populateCategoryDropdowns() {
     const filterCat = document.getElementById('filterCategory');
     const regCat = document.getElementById('regCategory');
+    const hdrCat = document.getElementById('hdrCategoryQuick');
     const currentFilterCat = state.filters.categoryId;
     const currentRegCat = regCat.value;
 
     filterCat.innerHTML = `<option value="">${escapeHtml(t('filter_all_categories'))}</option>`;
     regCat.innerHTML = `<option value="">${escapeHtml(t('filter_all_categories'))}</option>`;
+    if (hdrCat) hdrCat.innerHTML = `<option value="">${escapeHtml(t('filter_all_categories'))}</option>`;
 
     for (const cat of state.categories) {
       const label = localizedField(cat, 'name');
-      const opt1 = new Option(label, cat.id);
-      const opt2 = new Option(label, cat.id);
-      filterCat.appendChild(opt1);
-      regCat.appendChild(opt2);
+      filterCat.appendChild(new Option(label, cat.id));
+      regCat.appendChild(new Option(label, cat.id));
+      if (hdrCat) hdrCat.appendChild(new Option(label, cat.id));
     }
 
     filterCat.value = currentFilterCat || '';
+    if (hdrCat) hdrCat.value = currentFilterCat || '';
     regCat.value = currentRegCat || '';
     syncSubcategoryDropdown('filterCategory', 'filterSubcategory', state.filters.subcategoryId);
-    syncSubcategoryDropdown('regCategory', 'regSubcategory', regSubcategoryValue());
-  }
-
-  function regSubcategoryValue() {
-    return document.getElementById('regSubcategory')?.value || '';
+    syncSubcategoryDropdown('regCategory', 'regSubcategory', document.getElementById('regSubcategory')?.value || '');
   }
 
   function syncSubcategoryDropdown(catSelectId, subSelectId, preserveVal = '') {
@@ -88,8 +87,7 @@
       return;
     }
     for (const sub of cat.subcategories) {
-      const opt = new Option(localizedField(sub, 'name'), sub.id);
-      subSelect.appendChild(opt);
+      subSelect.appendChild(new Option(localizedField(sub, 'name'), sub.id));
     }
     subSelect.disabled = false;
     if (preserveVal) subSelect.value = String(preserveVal);
@@ -98,61 +96,70 @@
   function populateProvinceDropdowns() {
     const fProv = document.getElementById('filterProvince');
     const rProv = document.getElementById('regProvince');
+    const hProv = document.getElementById('hdrProvinceQuick');
     const curF = state.filters.provinceId;
     const curR = rProv.value;
 
     fProv.innerHTML = `<option value="">${escapeHtml(t('filter_all_provinces'))}</option>`;
     rProv.innerHTML = `<option value="">${escapeHtml(t('filter_all_provinces'))}</option>`;
+    if (hProv) hProv.innerHTML = `<option value="">${escapeHtml(t('hdr_location_label'))} (${escapeHtml(t('hdr_location_sub'))})</option>`;
 
     for (const prov of state.provinces) {
       const label = localizedField(prov, 'name');
       fProv.appendChild(new Option(label, prov.id));
       rProv.appendChild(new Option(label, prov.id));
+      if (hProv) hProv.appendChild(new Option(label, prov.id));
     }
     fProv.value = curF || '';
+    if (hProv) hProv.value = curF || '';
     rProv.value = curR || '';
   }
 
   function renderHero() {
     const heroContainer = document.getElementById('heroContainer');
     const heroes = state.siteImages.filter((i) => i.section === 'hero');
-    const mainHero = heroes[0] || {
-      title_en: 'Discover Trusted Sri Lankan Businesses',
-      caption_en: 'Connect directly via Phone, WhatsApp, Website, and Google Maps.',
-      image_url: '/assets/defaults/site/hero-main.svg'
+    if (state.selectedHeroIdx >= heroes.length) state.selectedHeroIdx = 0;
+
+    const activeHero = heroes[state.selectedHeroIdx] || {
+      title_en: 'AtoZlk Market Place',
+      caption_en: t('brand_tagline'),
+      image_url: ''
     };
-    const sideHero = heroes[1] || {
-      title_en: 'Promote Your Business Across Sri Lanka',
-      caption_en: 'Register your shop and reach customers islandwide.',
-      image_url: '/assets/defaults/site/hero-secondary.svg'
-    };
+
+    const capEl = document.getElementById('heroDynamicCaption');
+    if (capEl && activeHero) {
+      const localizedCap = localizedField(activeHero, 'caption');
+      if (localizedCap) capEl.textContent = localizedCap;
+    }
+
+    const thumbsHtml =
+      heroes.length > 1
+        ? `<div class="hero-sub-thumbs">
+            ${heroes
+              .map(
+                (h, idx) => `
+              <button type="button" class="hero-mini-card" data-hero-idx="${idx}" title="${escapeHtml(localizedField(h, 'title'))}" style="${idx === state.selectedHeroIdx ? 'border:2px solid var(--primary);' : ''}">
+                <img src="${escapeHtml(h.image_url)}" alt="${escapeHtml(localizedField(h, 'title'))}">
+              </button>
+            `
+              )
+              .join('')}
+          </div>`
+        : '';
 
     heroContainer.innerHTML = `
-      <div class="hero-card">
-        <img src="${escapeHtml(mainHero.image_url)}" alt="${escapeHtml(localizedField(mainHero, 'title'))}">
-        <div class="hero-overlay">
-          <span class="hero-badge">${escapeHtml(t('hero_badge'))}</span>
-          <h1>${escapeHtml(localizedField(mainHero, 'title'))}</h1>
-          <p>${escapeHtml(localizedField(mainHero, 'caption'))}</p>
-          <div class="hero-cta-row">
-            <a href="#directory" class="btn btn-primary">${escapeHtml(t('hero_cta_explore'))}</a>
-            <button type="button" class="btn btn-accent" id="heroRegBtn">${escapeHtml(t('hero_cta_register'))}</button>
-          </div>
-        </div>
+      <div class="hero-main-media">
+        ${activeHero.image_url ? `<img src="${escapeHtml(activeHero.image_url)}" alt="${escapeHtml(localizedField(activeHero, 'title'))}">` : ''}
       </div>
-      <div class="hero-card">
-        <img src="${escapeHtml(sideHero.image_url)}" alt="${escapeHtml(localizedField(sideHero, 'title'))}">
-        <div class="hero-overlay">
-          <h2>${escapeHtml(localizedField(sideHero, 'title'))}</h2>
-          <p>${escapeHtml(localizedField(sideHero, 'caption'))}</p>
-          <div class="hero-cta-row">
-            <a href="#ads" class="btn btn-outline" style="background:rgba(255,255,255,0.92);">${escapeHtml(t('nav_ads'))}</a>
-          </div>
-        </div>
-      </div>
+      ${thumbsHtml}
     `;
 
-    document.getElementById('heroRegBtn')?.addEventListener('click', () => openModal('registerModal'));
+    heroContainer.querySelectorAll('[data-hero-idx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.selectedHeroIdx = Number(btn.getAttribute('data-hero-idx')) || 0;
+        renderHero();
+      });
+    });
   }
 
   function renderCategories() {
@@ -169,7 +176,7 @@
           .join('');
         return `
           <div class="category-card ${activeCat ? 'active' : ''}">
-            <img class="category-thumb" src="${escapeHtml(cat.image_url || '/assets/defaults/categories/shops-stores.svg')}" alt="${escapeHtml(catName)}" data-select-cat="${cat.id}">
+            ${cat.image_url ? `<img class="category-thumb" src="${escapeHtml(cat.image_url)}" alt="${escapeHtml(catName)}" data-select-cat="${cat.id}">` : `<div class="category-thumb" data-select-cat="${cat.id}" style="display:grid;place-items:center;font-weight:800;color:var(--primary);">${escapeHtml(catName)}</div>`}
             <div class="category-body">
               <div class="category-title-row" data-select-cat="${cat.id}">
                 <span class="category-title">${escapeHtml(catName)}</span>
@@ -184,8 +191,7 @@
 
     grid.querySelectorAll('[data-select-cat]').forEach((el) => {
       el.addEventListener('click', () => {
-        const catId = el.getAttribute('data-select-cat');
-        selectCategoryFilter(catId, '');
+        selectCategoryFilter(el.getAttribute('data-select-cat'), '');
       });
     });
 
@@ -201,16 +207,18 @@
     state.filters.categoryId = catId;
     state.filters.subcategoryId = subId;
     document.getElementById('filterCategory').value = catId;
+    const hdrCat = document.getElementById('hdrCategoryQuick');
+    if (hdrCat) hdrCat.value = catId;
     syncSubcategoryDropdown('filterCategory', 'filterSubcategory', subId);
     renderCategories();
     loadDirectoryBusinesses();
     document.getElementById('directory')?.scrollIntoView({ behavior: 'smooth' });
   }
 
-  function renderBusinessCards(businesses, containerId) {
+  function renderBusinessCards(businesses, containerId, emptyKey = 'no_businesses_found') {
     const container = document.getElementById(containerId);
     if (!businesses || businesses.length === 0) {
-      container.innerHTML = `<div class="alert alert-info" style="grid-column:1/-1;">${escapeHtml(t('no_businesses_found'))}</div>`;
+      container.innerHTML = `<div class="alert alert-info" style="grid-column:1/-1;">${escapeHtml(t(emptyKey))}</div>`;
       return;
     }
 
@@ -221,14 +229,14 @@
         const districtLabel = localizedField(biz, 'district');
         const cover = biz.featured_image_url || biz.photo1_url || biz.photo2_url || '/assets/defaults/site/promo-1.svg';
         const logo = biz.logo_url || '/assets/defaults/categories/shops-stores.svg';
-        const ratingBadge = biz.review_count > 0 ? `★ ${biz.avg_rating} (${biz.review_count})` : '★ New';
+        const ratingBadge = biz.review_count > 0 ? `★ ${biz.avg_rating} (${biz.review_count})` : `★ ${t('verified_badge')}`;
 
         return `
           <article class="biz-card">
             <div class="biz-cover">
               <img class="cover-img" src="${escapeHtml(cover)}" alt="${escapeHtml(biz.business_name)}">
               <img class="biz-logo" src="${escapeHtml(logo)}" alt="${escapeHtml(biz.business_name)}">
-              ${biz.is_featured ? `<span class="featured-badge">★ ${escapeHtml(t('nav_featured'))}</span>` : ''}
+              ${biz.is_featured ? `<span class="featured-badge">✓ ${escapeHtml(t('verified_badge'))}</span>` : ''}
             </div>
             <div class="biz-body">
               <div class="biz-meta">
@@ -242,8 +250,8 @@
                 <a href="tel:${escapeHtml(biz.phone)}" class="btn btn-outline btn-sm">📞 ${escapeHtml(t('btn_call'))}</a>
                 <a href="${escapeHtml(biz.whatsapp_url)}" target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm">💬 ${escapeHtml(t('btn_whatsapp'))}</a>
                 ${biz.website_url ? `<a href="${escapeHtml(biz.website_url)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">🌐 ${escapeHtml(t('btn_website'))}</a>` : ''}
-                <a href="${escapeHtml(biz.google_maps_url)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">🗺️ ${escapeHtml(t('btn_maps'))}</a>
-                <button type="button" class="btn btn-primary btn-sm" data-view-biz="${biz.id}">${escapeHtml(t('btn_view_details'))}</button>
+                <a href="${escapeHtml(biz.google_maps_url)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">🧭 ${escapeHtml(t('btn_directions'))}</a>
+                <button type="button" class="btn btn-primary btn-sm" data-view-biz="${biz.id}">${escapeHtml(t('btn_view_profile'))}</button>
               </div>
             </div>
           </article>
@@ -263,7 +271,7 @@
       .map(
         (p) => `
       <div class="promo-card">
-        <img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(localizedField(p, 'title'))}">
+        ${p.image_url ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(localizedField(p, 'title'))}">` : ''}
         <div class="promo-card-body">
           <h3 style="margin:0 0 4px;font-size:16px;">${escapeHtml(localizedField(p, 'title'))}</h3>
           <p style="margin:0;color:var(--muted);font-size:13.5px;">${escapeHtml(localizedField(p, 'caption'))}</p>
@@ -297,6 +305,14 @@
     if (state.adminContact) {
       const adBtn = document.getElementById('contactAdminAdBtn');
       adBtn.href = state.adminContact.adWhatsAppUrl;
+
+      const contactWa = document.getElementById('contactWaBtn');
+      if (contactWa) contactWa.href = state.adminContact.adWhatsAppUrl;
+      const contactCall = document.getElementById('contactCallBtn');
+      if (contactCall) contactCall.href = `tel:${state.adminContact.phone}`;
+      const contactEmail = document.getElementById('contactEmailBtn');
+      if (contactEmail) contactEmail.href = `mailto:${state.adminContact.email}`;
+
       document.getElementById('footerAdminName').textContent = state.adminContact.name;
       const waLink = document.getElementById('footerAdminWa');
       waLink.textContent = state.adminContact.whatsapp;
@@ -314,7 +330,7 @@
       .map(
         (item) => `
       <div class="about-img-card">
-        <img src="${escapeHtml(item.image_url)}" alt="${escapeHtml(localizedField(item, 'title'))}">
+        ${item.image_url ? `<img src="${escapeHtml(item.image_url)}" alt="${escapeHtml(localizedField(item, 'title'))}">` : ''}
         <div class="caption">
           <strong>${escapeHtml(localizedField(item, 'title'))}</strong>
           <div style="color:var(--muted);margin-top:4px;">${escapeHtml(localizedField(item, 'caption'))}</div>
@@ -604,6 +620,37 @@
     });
   }
 
+  async function handleProvinceChange(provId) {
+    state.filters.provinceId = provId;
+    state.filters.districtId = '';
+    state.filters.dsDivisionId = '';
+    state.filters.townId = '';
+
+    document.getElementById('filterProvince').value = provId;
+    const hProv = document.getElementById('hdrProvinceQuick');
+    if (hProv) hProv.value = provId;
+
+    const fDist = document.getElementById('filterDistrict');
+    const fDs = document.getElementById('filterDsDivision');
+    const fTown = document.getElementById('filterTown');
+    fDs.innerHTML = `<option value="">${escapeHtml(t('filter_all_ds'))}</option>`;
+    fDs.disabled = true;
+    fTown.innerHTML = `<option value="">${escapeHtml(t('filter_all_towns'))}</option>`;
+    fTown.disabled = true;
+
+    if (!provId) {
+      fDist.innerHTML = `<option value="">${escapeHtml(t('filter_all_districts'))}</option>`;
+      fDist.disabled = true;
+      return;
+    }
+    await loadDependentSelect(
+      `/api/public/locations/districts?provinceId=${provId}`,
+      fDist,
+      'filter_all_districts',
+      (d) => localizedField(d, 'name')
+    );
+  }
+
   // ---------- Wire Events & Bootstrap ----------
   function setupEvents() {
     document.querySelectorAll('.lang-btn').forEach((btn) => {
@@ -614,50 +661,71 @@
       btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close-modal')));
     });
 
-    document.getElementById('openRegisterBtn').addEventListener('click', () => {
+    const openReg = () => {
       showAlert('regAlert', '', '');
       openModal('registerModal');
-    });
-
-    document.getElementById('openOwnerPortalBtn').addEventListener('click', () => {
+    };
+    const openOwner = () => {
       openModal('ownerPortalModal');
       loadOwnerPortal();
+    };
+
+    document.getElementById('openRegisterBtn')?.addEventListener('click', openReg);
+    document.getElementById('heroRegisterBtn')?.addEventListener('click', openReg);
+    document.getElementById('registerSectionCtaBtn')?.addEventListener('click', openReg);
+    document.getElementById('pillarPromoteBtn')?.addEventListener('click', openReg);
+
+    document.getElementById('openOwnerPortalBtn')?.addEventListener('click', openOwner);
+    document.getElementById('hdrSignInBtn')?.addEventListener('click', openOwner);
+
+    document.getElementById('pillarFindBtn')?.addEventListener('click', () => {
+      document.getElementById('find-near-you')?.scrollIntoView({ behavior: 'smooth' });
+    });
+    document.getElementById('pillarGrowBtn')?.addEventListener('click', () => {
+      document.getElementById('ads')?.scrollIntoView({ behavior: 'smooth' });
     });
 
-    // Dependent filters for Search
+    document.getElementById('mobileNavToggle')?.addEventListener('click', (e) => {
+      const nav = document.getElementById('mainNavLinks');
+      const isOpen = nav.classList.toggle('open');
+      e.currentTarget.setAttribute('aria-expanded', String(isOpen));
+    });
+
+    document.getElementById('navNewListingsLink')?.addEventListener('click', () => {
+      state.filters.sort = 'newest';
+      document.getElementById('filterSort').value = 'newest';
+      loadDirectoryBusinesses();
+    });
+
+    document.getElementById('hdrProvinceQuick')?.addEventListener('change', async (e) => {
+      await handleProvinceChange(e.target.value);
+      await loadDirectoryBusinesses();
+      document.getElementById('find-near-you')?.scrollIntoView({ behavior: 'smooth' });
+    });
+
+    document.getElementById('headerSearchForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = document.getElementById('hdrSearchInput').value.trim();
+      const catId = document.getElementById('hdrCategoryQuick').value;
+      state.filters.q = q;
+      state.filters.categoryId = catId;
+      state.filters.subcategoryId = '';
+      document.getElementById('filterKeyword').value = q;
+      document.getElementById('filterCategory').value = catId;
+      syncSubcategoryDropdown('filterCategory', 'filterSubcategory');
+      renderCategories();
+      loadDirectoryBusinesses();
+      document.getElementById('directory')?.scrollIntoView({ behavior: 'smooth' });
+    });
+
+    // Dependent filters for Location Search
     document.getElementById('filterCategory').addEventListener('change', (e) => {
       state.filters.categoryId = e.target.value;
       state.filters.subcategoryId = '';
       syncSubcategoryDropdown('filterCategory', 'filterSubcategory');
     });
 
-    document.getElementById('filterProvince').addEventListener('change', async (e) => {
-      const provId = e.target.value;
-      state.filters.provinceId = provId;
-      state.filters.districtId = '';
-      state.filters.dsDivisionId = '';
-      state.filters.townId = '';
-
-      const fDist = document.getElementById('filterDistrict');
-      const fDs = document.getElementById('filterDsDivision');
-      const fTown = document.getElementById('filterTown');
-      fDs.innerHTML = `<option value="">${escapeHtml(t('filter_all_ds'))}</option>`;
-      fDs.disabled = true;
-      fTown.innerHTML = `<option value="">${escapeHtml(t('filter_all_towns'))}</option>`;
-      fTown.disabled = true;
-
-      if (!provId) {
-        fDist.innerHTML = `<option value="">${escapeHtml(t('filter_all_districts'))}</option>`;
-        fDist.disabled = true;
-        return;
-      }
-      await loadDependentSelect(
-        `/api/public/locations/districts?provinceId=${provId}`,
-        fDist,
-        'filter_all_districts',
-        (d) => localizedField(d, 'name')
-      );
-    });
+    document.getElementById('filterProvince').addEventListener('change', (e) => handleProvinceChange(e.target.value));
 
     document.getElementById('filterDistrict').addEventListener('change', async (e) => {
       const distId = e.target.value;
@@ -700,6 +768,9 @@
       state.filters.dsDivisionId = document.getElementById('filterDsDivision').value;
       state.filters.townId = document.getElementById('filterTown').value;
       state.filters.sort = document.getElementById('filterSort').value;
+      document.getElementById('hdrSearchInput').value = state.filters.q;
+      const hdrCat = document.getElementById('hdrCategoryQuick');
+      if (hdrCat) hdrCat.value = state.filters.categoryId;
       renderCategories();
       loadDirectoryBusinesses();
       document.getElementById('directory')?.scrollIntoView({ behavior: 'smooth' });
@@ -717,9 +788,14 @@
         sort: 'featured'
       };
       document.getElementById('filterKeyword').value = '';
+      document.getElementById('hdrSearchInput').value = '';
       document.getElementById('filterCategory').value = '';
+      const hdrCat = document.getElementById('hdrCategoryQuick');
+      if (hdrCat) hdrCat.value = '';
       syncSubcategoryDropdown('filterCategory', 'filterSubcategory');
       document.getElementById('filterProvince').value = '';
+      const hProv = document.getElementById('hdrProvinceQuick');
+      if (hProv) hProv.value = '';
       document.getElementById('filterDistrict').innerHTML = `<option value="">${escapeHtml(t('filter_all_districts'))}</option>`;
       document.getElementById('filterDistrict').disabled = true;
       document.getElementById('filterDsDivision').innerHTML = `<option value="">${escapeHtml(t('filter_all_ds'))}</option>`;
@@ -851,7 +927,6 @@
     populateCategoryDropdowns();
     populateProvinceDropdowns();
 
-    // Initialize empty dependent selects labels
     document.getElementById('filterDistrict').innerHTML = `<option value="">${escapeHtml(t('filter_all_districts'))}</option>`;
     document.getElementById('filterDsDivision').innerHTML = `<option value="">${escapeHtml(t('filter_all_ds'))}</option>`;
     document.getElementById('filterTown').innerHTML = `<option value="">${escapeHtml(t('filter_all_towns'))}</option>`;
@@ -861,7 +936,7 @@
 
     renderHero();
     renderCategories();
-    renderBusinessCards(state.featuredBusinesses, 'featuredGrid');
+    renderBusinessCards(state.featuredBusinesses, 'featuredGrid', 'no_featured_yet');
     renderPromosAndAds();
     renderAbout();
     await loadDirectoryBusinesses();
@@ -871,7 +946,7 @@
       populateProvinceDropdowns();
       renderHero();
       renderCategories();
-      renderBusinessCards(state.featuredBusinesses, 'featuredGrid');
+      renderBusinessCards(state.featuredBusinesses, 'featuredGrid', 'no_featured_yet');
       renderBusinessCards(state.directoryBusinesses, 'directoryGrid');
       renderPromosAndAds();
       renderAbout();

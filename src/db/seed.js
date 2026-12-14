@@ -35,7 +35,7 @@ function createCategorySvg(slug, title, emoji, color) {
 </svg>`;
 }
 
-function createBannerSvg(filename, title, subtitle, bg1, bg2, accent) {
+function createBannerSvg(filename, _title, _subtitle, bg1, bg2, accent) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 480" width="1200" height="480">
   <defs>
     <linearGradient id="bg-${filename}" x1="0" y1="0" x2="1" y2="1">
@@ -44,12 +44,18 @@ function createBannerSvg(filename, title, subtitle, bg1, bg2, accent) {
     </linearGradient>
   </defs>
   <rect width="1200" height="480" fill="url(#bg-${filename})"/>
-  <circle cx="1020" cy="120" r="220" fill="${accent}" opacity="0.16"/>
-  <circle cx="940" cy="390" r="160" fill="#ffffff" opacity="0.06"/>
-  <rect x="72" y="96" width="96" height="8" rx="4" fill="${accent}"/>
-  <text x="72" y="185" font-size="52" font-weight="800" fill="#ffffff" font-family="system-ui, -apple-system, Segoe UI, sans-serif">${escapeXml(title)}</text>
-  <text x="72" y="245" font-size="24" fill="rgba(255,255,255,0.88)" font-family="system-ui, -apple-system, Segoe UI, sans-serif">${escapeXml(subtitle)}</text>
-  <text x="72" y="380" font-size="18" font-weight="600" fill="${accent}" font-family="system-ui, -apple-system, Segoe UI, sans-serif">ATOZLK MARKET PLACE • SRI LANKAN BUSINESS DISCOVERY</text>
+  <circle cx="980" cy="140" r="240" fill="${accent}" opacity="0.18"/>
+  <circle cx="840" cy="390" r="180" fill="#ffffff" opacity="0.08"/>
+  <circle cx="240" cy="420" r="140" fill="${accent}" opacity="0.1"/>
+  <g transform="translate(650,95)" opacity="0.92">
+    <rect x="0" y="70" width="380" height="210" rx="22" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.28)" stroke-width="2"/>
+    <path d="M-12 70 L392 70 L368 18 L12 18 Z" fill="${accent}" opacity="0.9"/>
+    <rect x="34" y="110" width="140" height="105" rx="12" fill="rgba(255,255,255,0.2)"/>
+    <rect x="206" y="110" width="140" height="170" rx="12" fill="rgba(255,255,255,0.16)"/>
+    <circle cx="440" cy="70" r="46" fill="#ffffff" opacity="0.16"/>
+    <path d="M440 42 C424 42 412 54 412 70 C412 91 440 116 440 116 C440 116 468 91 468 70 C468 54 456 42 440 42 Z" fill="${accent}"/>
+    <circle cx="440" cy="70" r="10" fill="#ffffff"/>
+  </g>
 </svg>`;
 }
 
