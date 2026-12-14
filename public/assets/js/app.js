@@ -603,7 +603,7 @@
           <div style="font-size:12px;color:var(--muted);">${escapeHtml(r.created_at)}</div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
-          <img src="${escapeHtml(r.new_image_url)}" alt="Requested" style="width:48px;height:48px;object-fit:cover;border-radius:8px;">
+          <img src="${escapeHtml(r.new_image_url)}" alt="Requested" style="width:48px;height:48px;object-fit:cover;object-position:center;border-radius:8px;display:block;flex-shrink:0;">
           <span class="count-pill">${escapeHtml(t(`status_${r.status}`))}</span>
         </div>
       </div>
