@@ -13,6 +13,7 @@ function ensureDir(dirPath) {
 
 function getDb() {
   if (dbInstance) return dbInstance;
+  ensureDir(config.dataDir);
   ensureDir(path.dirname(config.dbPath));
   ensureDir(config.uploadsDir);
   ensureDir(config.logsDir);

@@ -2,14 +2,22 @@ const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 
 const ROOT_DIR = path.join(__dirname, '..');
+const envDataDir = (process.env.DATA_DIR || '').trim();
+const envUploadsDir = (process.env.UPLOADS_DIR || '').trim();
+const envDbPath = (process.env.DB_PATH || '').trim();
+
+const dataDir = envDataDir ? path.resolve(envDataDir) : path.join(ROOT_DIR, 'data');
+const dbPath = envDbPath ? path.resolve(envDbPath) : path.join(dataDir, 'atozlk.db');
+const uploadsDir = envUploadsDir ? path.resolve(envUploadsDir) : path.join(ROOT_DIR, 'uploads');
 
 module.exports = {
   rootDir: ROOT_DIR,
   port: Number(process.env.PORT) || 3000,
   baseUrl: process.env.BASE_URL || `http://localhost:${Number(process.env.PORT) || 3000}`,
   nodeEnv: process.env.NODE_ENV || 'development',
-  dbPath: process.env.DB_PATH || path.join(ROOT_DIR, 'data', 'atozlk.db'),
-  uploadsDir: process.env.UPLOADS_DIR || path.join(ROOT_DIR, 'uploads'),
+  dataDir,
+  dbPath,
+  uploadsDir,
   logsDir: path.join(ROOT_DIR, 'logs'),
   admin: {
     name: process.env.ADMIN_NAME || 'D.M.J.Nilanpriya',
