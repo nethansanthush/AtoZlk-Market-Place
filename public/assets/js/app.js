@@ -126,12 +126,6 @@
       image_url: ''
     };
 
-    const capEl = document.getElementById('heroDynamicCaption');
-    if (capEl && activeHero) {
-      const localizedCap = localizedField(activeHero, 'caption');
-      if (localizedCap) capEl.textContent = localizedCap;
-    }
-
     const thumbsHtml =
       heroes.length > 1
         ? `<div class="hero-sub-thumbs">
@@ -251,7 +245,7 @@
                 <a href="${escapeHtml(biz.whatsapp_url)}" target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm">💬 ${escapeHtml(t('btn_whatsapp'))}</a>
                 ${biz.website_url ? `<a href="${escapeHtml(biz.website_url)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">🌐 ${escapeHtml(t('btn_website'))}</a>` : ''}
                 <a href="${escapeHtml(biz.google_maps_url)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">🧭 ${escapeHtml(t('btn_directions'))}</a>
-                <button type="button" class="btn btn-primary btn-sm" data-view-biz="${biz.id}">${escapeHtml(t('btn_view_profile'))}</button>
+                <button type="button" class="btn btn-primary btn-sm" data-view-biz="${biz.id}">${escapeHtml(t('btn_view_details'))}</button>
               </div>
             </div>
           </article>
@@ -673,7 +667,19 @@
     document.getElementById('openRegisterBtn')?.addEventListener('click', openReg);
     document.getElementById('heroRegisterBtn')?.addEventListener('click', openReg);
     document.getElementById('registerSectionCtaBtn')?.addEventListener('click', openReg);
-    document.getElementById('pillarPromoteBtn')?.addEventListener('click', openReg);
+    document.getElementById('footerRegisterBtn')?.addEventListener('click', openReg);
+
+    document.getElementById('footerPrivacyBtn')?.addEventListener('click', () => {
+      document.getElementById('policyModalTitle').textContent = t('footer_privacy');
+      document.getElementById('policyModalBody').textContent = t('privacy_body');
+      openModal('policyModal');
+    });
+
+    document.getElementById('footerTermsBtn')?.addEventListener('click', () => {
+      document.getElementById('policyModalTitle').textContent = t('footer_terms');
+      document.getElementById('policyModalBody').textContent = t('terms_body');
+      openModal('policyModal');
+    });
 
     document.getElementById('openOwnerPortalBtn')?.addEventListener('click', openOwner);
     document.getElementById('hdrSignInBtn')?.addEventListener('click', openOwner);

@@ -1,14 +1,15 @@
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 :root {
-  --primary: #065f46;
-  --primary-mid: #047857;
+  --primary: #15803d;
+  --primary-mid: #16a34a;
   --primary-dark: #064e3b;
-  --primary-soft: #ecfdf5;
-  --primary-border: #a7f3d0;
-  --accent: #10b981;
+  --primary-soft: #f0fdf4;
+  --primary-tint: #ecfdf5;
+  --primary-border: #bbf7d0;
+  --accent: #22c55e;
   --gold: #d97706;
-  --bg: #f4f7f5;
+  --bg: #f6faf7;
   --surface: #ffffff;
   --border: #e2e8f0;
   --text: #0f172a;
@@ -68,8 +69,14 @@ a {
 .header-top-inner {
   display: flex;
   align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
+  gap: 12px;
+  flex-wrap: nowrap;
+}
+
+@media (max-width: 1120px) {
+  .header-top-inner {
+    flex-wrap: wrap;
+  }
 }
 
 .brand {
@@ -1067,20 +1074,108 @@ a {
   margin-bottom: 10px;
 }
 
+/* ---------- Trust / Benefits Section ---------- */
+.trust-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 14px;
+}
+
+.trust-card {
+  background: #ffffff;
+  border: 1px solid var(--primary-border);
+  border-radius: 14px;
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: var(--shadow-sm);
+}
+
+.trust-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.trust-label {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--text);
+}
+
 /* ---------- Footer ---------- */
 .site-footer {
   margin-top: 36px;
   background: #064e3b;
   color: #d1fae5;
-  padding: 34px 0;
+  padding: 40px 0 28px;
   font-size: 13.5px;
 }
 
-.footer-inner {
+.footer-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr 1.2fr;
+  gap: 24px;
+}
+
+.footer-col h4 {
+  margin: 0 0 12px;
+  color: #ffffff;
+  font-size: 14.5px;
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.footer-links a,
+.footer-links button {
+  color: #d1fae5;
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  font-size: 13.5px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.footer-links a:hover,
+.footer-links button:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+.footer-bottom {
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
   display: flex;
   justify-content: space-between;
-  gap: 20px;
+  align-items: center;
+  gap: 14px;
   flex-wrap: wrap;
+}
+
+@media (max-width: 900px) {
+  .footer-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .footer-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ---------- Responsive Breakpoints ---------- */

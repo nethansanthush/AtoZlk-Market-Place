@@ -12,7 +12,14 @@
     <div class="header-top">
       <div class="container header-top-inner">
         <a href="#top" class="brand">
-          <div class="brand-mark" aria-hidden="true">A-Z</div>
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 9l2-5h14l2 5"/>
+              <path d="M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9"/>
+              <path d="M9 21v-6h6v6"/>
+              <path d="M12 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/>
+            </svg>
+          </div>
           <div>
             <div class="brand-title" data-i18n="brand_name">AtoZlk Market Place</div>
             <div class="brand-sub" data-i18n="brand_tagline">Sri Lankan Business Discovery &amp; Promotion Platform</div>
@@ -22,29 +29,25 @@
         <!-- Sri Lanka Quick Location Selector -->
         <div class="hdr-location-pill" title="Sri Lanka Location">
           <span>📍</span>
-          <select id="hdrProvinceQuick" aria-label="Sri Lanka Province Selector"></select>
+          <select id="hdrProvinceQuick" aria-label="Sri Lanka Location Search"></select>
         </div>
 
-        <!-- Header Search Bar -->
+        <!-- Business Search Box -->
         <form id="headerSearchForm" class="hdr-search-form">
           <select id="hdrCategoryQuick" class="hdr-search-cat" aria-label="Category"></select>
-          <input type="text" id="hdrSearchInput" class="hdr-search-input" data-i18n-placeholder="hdr_search_placeholder" placeholder="Search Businesses / Shops / Services...">
+          <input type="text" id="hdrSearchInput" class="hdr-search-input" data-i18n-placeholder="hdr_search_businesses_placeholder" placeholder="Search businesses, shops, services...">
           <button type="submit" class="hdr-search-btn">🔍 <span data-i18n="btn_search">Search</span></button>
         </form>
 
-        <!-- Header Utility Controls -->
+        <!-- Language & Account Controls -->
         <div class="header-utility">
-          <button type="button" class="hdr-util-link" id="hdrSignInBtn" data-i18n="hdr_signin_register">Sign In / Register</button>
-          <a href="#contact" class="hdr-util-link" data-i18n="hdr_help_support">Help &amp; Support</a>
-          <a href="#ads" class="hdr-util-link" data-i18n="hdr_advertise_with_us">Advertise With Us</a>
-
           <div class="lang-switcher" role="group" aria-label="Language Switcher">
             <button type="button" class="lang-btn active" data-lang="en">EN</button>
             <button type="button" class="lang-btn" data-lang="si">සිංහල</button>
             <button type="button" class="lang-btn" data-lang="ta">தமிழ்</button>
           </div>
 
-          <button type="button" class="btn btn-primary btn-sm" id="openRegisterBtn" data-i18n="hdr_become_business">Register Business</button>
+          <button type="button" class="btn btn-primary btn-sm" id="openRegisterBtn" data-i18n="btn_register_business">Register Your Business</button>
         </div>
       </div>
     </div>
@@ -55,16 +58,15 @@
         <button type="button" class="mobile-menu-toggle" id="mobileNavToggle" aria-expanded="false">☰ Menu</button>
         <nav class="nav-links" id="mainNavLinks">
           <a href="#top" data-i18n="nav_home">Home</a>
-          <a href="#directory" data-i18n="nav_businesses">Businesses</a>
           <a href="#categories" data-i18n="nav_categories">Categories</a>
-          <a href="#featured" data-i18n="nav_popular">Popular</a>
-          <a href="#directory" id="navNewListingsLink" data-i18n="nav_new_listings">New Listings</a>
-          <a href="#about" data-i18n="nav_about_us">About Us</a>
+          <a href="#directory" data-i18n="nav_businesses">Businesses</a>
+          <a href="#ads" data-i18n="nav_ads">Advertisements</a>
+          <a href="#about" data-i18n="nav_about">About</a>
           <a href="#contact" data-i18n="nav_contact">Contact</a>
         </nav>
         <div class="nav-right-links">
           <button type="button" class="hdr-util-link" style="color:#fff;" id="openOwnerPortalBtn" data-i18n="nav_owner_portal">Owner Portal</button>
-          <a href="/admin.html" class="hdr-util-link" style="color:#a7f3d0;" data-i18n="nav_admin">Admin</a>
+          <a href="/admin.html" class="hdr-util-link" style="color:#bbf7d0;" data-i18n="nav_admin">Admin</a>
         </div>
       </div>
     </div>
@@ -76,17 +78,9 @@
       <div class="container">
         <div class="hero-showcase">
           <div>
-            <span class="hero-pill-badge">🇱🇰 <span data-i18n="hero_badge">Not a shopping cart • Direct Sri Lankan business connections</span></span>
-            <h1 class="hero-title" data-i18n="hero_headline">AtoZlk Market Place</h1>
-            <div class="hero-motto" data-i18n="hero_motto">Discover • Promote • Grow</div>
-            <div class="hero-country-line" data-i18n="hero_sub_country">Sri Lankan Businesses</div>
-            <p class="hero-subtitle" id="heroDynamicCaption" data-i18n="brand_tagline">Sri Lankan Business Discovery &amp; Promotion Platform</p>
-
-            <div class="hero-pillars">
-              <button type="button" class="hero-pillar-btn" id="pillarFindBtn">🔍 <span data-i18n="hero_action_find">Find Businesses</span></button>
-              <button type="button" class="hero-pillar-btn" id="pillarPromoteBtn">🏪 <span data-i18n="hero_action_promote">Promote Your Business</span></button>
-              <button type="button" class="hero-pillar-btn" id="pillarGrowBtn">📣 <span data-i18n="hero_action_grow">Grow Your Reach</span></button>
-            </div>
+            <span class="hero-pill-badge">🇱🇰 <span data-i18n="brand_tagline">Sri Lankan Business Discovery &amp; Promotion Platform</span></span>
+            <h1 class="hero-title" data-i18n="hero_discover_title">Discover Businesses Across Sri Lanka</h1>
+            <p class="hero-subtitle" data-i18n="hero_discover_sub">Find local businesses, shops and services near you. Search by category and location, then connect directly.</p>
 
             <div class="hero-cta-row">
               <a href="#directory" class="btn btn-primary" data-i18n="hero_btn_explore">Explore Businesses</a>
@@ -101,20 +95,7 @@
       </div>
     </section>
 
-    <!-- Browse by Category (All 22 Categories + Subcategories) -->
-    <section id="categories" class="section">
-      <div class="container">
-        <div class="section-header">
-          <div>
-            <h2 data-i18n="section_browse_category">Browse by Category</h2>
-            <p data-i18n="section_categories_sub">Select a main category or subcategory to discover approved businesses near you.</p>
-          </div>
-        </div>
-        <div class="categories-grid" id="categoriesGrid"></div>
-      </div>
-    </section>
-
-    <!-- Find Businesses Near You (Province -> District -> DS Division -> Town) -->
+    <!-- Business Discovery / Location Search Section -->
     <section id="find-near-you" class="section">
       <div class="container">
         <div class="location-search-card">
@@ -126,7 +107,7 @@
           </div>
           <form id="searchForm">
             <div class="filter-grid">
-              <input type="text" id="filterKeyword" class="form-control" data-i18n-placeholder="search_keyword_placeholder" placeholder="Search shop name, service, town...">
+              <input type="text" id="filterKeyword" class="form-control" data-i18n-placeholder="hdr_search_businesses_placeholder" placeholder="Search businesses, shops, services...">
               <select id="filterCategory" class="form-select"></select>
               <select id="filterSubcategory" class="form-select"></select>
               <select id="filterSort" class="form-select">
@@ -149,7 +130,20 @@
       </div>
     </section>
 
-    <!-- Featured Businesses (Approved Featured Businesses from DB) -->
+    <!-- Explore Business Categories (All 22 Main Categories) -->
+    <section id="categories" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 data-i18n="section_explore_categories">Explore Business Categories</h2>
+            <p data-i18n="section_categories_sub">Select a main category or subcategory to discover approved businesses near you.</p>
+          </div>
+        </div>
+        <div class="categories-grid" id="categoriesGrid"></div>
+      </div>
+    </section>
+
+    <!-- Featured Businesses -->
     <section id="featured" class="section">
       <div class="container">
         <div class="section-header">
@@ -176,7 +170,7 @@
       </div>
     </section>
 
-    <!-- Promotions & Advertise Your Business Section -->
+    <!-- Sponsored Advertisement Section -->
     <section id="ads" class="section">
       <div class="container">
         <div class="section-header">
@@ -199,7 +193,7 @@
               <p style="margin:0;color:rgba(255,255,255,0.9);font-size:14.5px;" data-i18n="section_advertise_desc">Boost your visibility across Sri Lanka! Publish an approved promotional banner on AtoZlk Market Place and reach local customers directly.</p>
             </div>
           </div>
-          <a id="contactAdminAdBtn" href="https://wa.me/94775554515" target="_blank" rel="noopener" class="btn btn-whatsapp" style="padding:12px 20px;">
+          <a id="contactAdminAdBtn" href="https://wa.me/94775554515" target="_blank" rel="noopener" class="btn btn-whatsapp" style="padding:12px 20px;background:#ffffff;color:#064e3b;">
             💬 <span data-i18n="btn_contact_admin_short">Contact Admin to Advertise</span>
           </a>
         </div>
@@ -207,14 +201,14 @@
       </div>
     </section>
 
-    <!-- Register Your Business on AtoZlk Market Place -->
+    <!-- Business Registration CTA -->
     <section id="register-promo" class="section">
       <div class="container">
         <div class="register-promo-card">
           <div class="section-header" style="margin-bottom:6px;">
             <div>
-              <h2 data-i18n="reg_banner_title">Register Your Business on AtoZlk Market Place</h2>
-              <p data-i18n="reg_banner_sub">Join Sri Lanka’s trusted business discovery &amp; promotion directory.</p>
+              <h2 data-i18n="promo_cta_title">Promote Your Business on AtoZlk</h2>
+              <p data-i18n="promo_cta_sub">Register your business and help more customers discover your products, services and location.</p>
             </div>
             <button type="button" class="btn btn-primary" id="registerSectionCtaBtn" data-i18n="btn_register_business">Register Your Business</button>
           </div>
@@ -236,7 +230,27 @@
       </div>
     </section>
 
-    <!-- About Us Section -->
+    <!-- Trust / Benefits Section -->
+    <section id="benefits" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <h2 data-i18n="trust_title">Why Use AtoZlk Market Place?</h2>
+          </div>
+        </div>
+        <div class="trust-grid">
+          <div class="trust-card"><div class="trust-icon">🏪</div><div class="trust-label" data-i18n="trust_1">Discover Local Businesses</div></div>
+          <div class="trust-card"><div class="trust-icon">📍</div><div class="trust-label" data-i18n="trust_2">Search by Location</div></div>
+          <div class="trust-card"><div class="trust-icon">📞</div><div class="trust-label" data-i18n="trust_3">Direct Call &amp; WhatsApp</div></div>
+          <div class="trust-card"><div class="trust-icon">🗺️</div><div class="trust-label" data-i18n="trust_4">Google Maps &amp; Directions</div></div>
+          <div class="trust-card"><div class="trust-icon">✅</div><div class="trust-label" data-i18n="trust_5">Verified / Approved Businesses</div></div>
+          <div class="trust-card"><div class="trust-icon">🌐</div><div class="trust-label" data-i18n="trust_6">Sinhala / English / Tamil</div></div>
+          <div class="trust-card"><div class="trust-icon">📣</div><div class="trust-label" data-i18n="trust_7">Business Promotion Opportunities</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- About Section -->
     <section id="about" class="section">
       <div class="container">
         <div class="about-box">
@@ -270,15 +284,62 @@
   </main>
 
   <footer class="site-footer">
-    <div class="container footer-inner">
-      <div>
-        <strong data-i18n="brand_name">AtoZlk Market Place</strong><br>
-        <span data-i18n="brand_tagline">Sri Lankan Business Discovery &amp; Promotion Platform</span>
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <div class="brand" style="margin-bottom:10px;">
+            <div class="brand-mark" style="background:rgba(255,255,255,0.16);box-shadow:none;" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 9l2-5h14l2 5"/>
+                <path d="M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9"/>
+                <path d="M9 21v-6h6v6"/>
+              </svg>
+            </div>
+            <div>
+              <div style="font-weight:800;font-size:16px;color:#fff;" data-i18n="brand_name">AtoZlk Market Place</div>
+              <div style="font-size:12px;color:#a7f3d0;" data-i18n="brand_tagline">Sri Lankan Business Discovery &amp; Promotion Platform</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer-col">
+          <h4 data-i18n="footer_about">About AtoZlk</h4>
+          <div class="footer-links">
+            <a href="#about" data-i18n="footer_about">About AtoZlk</a>
+            <button type="button" id="footerRegisterBtn" data-i18n="btn_register_business">Register Your Business</button>
+            <a href="#categories" data-i18n="nav_categories">Categories</a>
+            <a href="#ads" data-i18n="footer_advertise">Advertise with AtoZlk</a>
+          </div>
+        </div>
+
+        <div class="footer-col">
+          <h4 data-i18n="nav_contact">Contact</h4>
+          <div class="footer-links">
+            <a href="#contact" data-i18n="nav_contact">Contact</a>
+            <button type="button" id="footerPrivacyBtn" data-i18n="footer_privacy">Privacy</button>
+            <button type="button" id="footerTermsBtn" data-i18n="footer_terms">Terms</button>
+            <a href="/admin.html" data-i18n="nav_admin">Admin</a>
+          </div>
+        </div>
+
+        <div class="footer-col">
+          <h4 data-i18n="footer_language">Language</h4>
+          <div class="lang-switcher" role="group" aria-label="Footer Language Switcher" style="margin-bottom:12px;">
+            <button type="button" class="lang-btn active" data-lang="en">EN</button>
+            <button type="button" class="lang-btn" data-lang="si">සිංහල</button>
+            <button type="button" class="lang-btn" data-lang="ta">தமிழ்</button>
+          </div>
+          <div style="font-size:12.5px;line-height:1.7;">
+            Admin: <span id="footerAdminName">D.M.J.Nilanpriya</span><br>
+            WhatsApp: <a id="footerAdminWa" href="https://wa.me/94775554515" target="_blank" rel="noopener" style="color:#fff;font-weight:700;">0775554515</a><br>
+            Email: <a id="footerAdminEmail" href="mailto:nilan1616@gmail.com" style="color:#fff;font-weight:700;">nilan1616@gmail.com</a>
+          </div>
+        </div>
       </div>
-      <div>
-        Admin: <span id="footerAdminName">D.M.J.Nilanpriya</span> •
-        WhatsApp: <a id="footerAdminWa" href="https://wa.me/94775554515" target="_blank" rel="noopener">0775554515</a> •
-        Email: <a id="footerAdminEmail" href="mailto:nilan1616@gmail.com">nilan1616@gmail.com</a>
+
+      <div class="footer-bottom">
+        <span>© 2026 AtoZlk Market Place • Sri Lanka</span>
+        <span data-i18n="hero_badge">Not a shopping cart • Direct Sri Lankan business connections</span>
       </div>
     </div>
   </footer>
@@ -445,6 +506,17 @@
           <button type="submit" class="btn btn-danger-outline" data-i18n="report_submit">Submit Report</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Privacy / Terms Info Modal -->
+  <div class="modal-backdrop" id="policyModal">
+    <div class="modal-panel" style="max-width:560px;">
+      <div class="modal-header">
+        <h2 id="policyModalTitle" style="margin:0;"></h2>
+        <button type="button" class="modal-close" data-close-modal="policyModal">&times;</button>
+      </div>
+      <p id="policyModalBody" style="margin:0;color:var(--muted);font-size:14.5px;line-height:1.7;"></p>
     </div>
   </div>
 
