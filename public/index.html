@@ -12,14 +12,7 @@
     <div class="header-top">
       <div class="container header-top-inner">
         <a href="#top" class="brand">
-          <div class="brand-mark" aria-hidden="true">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M3 9l2-5h14l2 5"/>
-              <path d="M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9"/>
-              <path d="M9 21v-6h6v6"/>
-              <path d="M12 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/>
-            </svg>
-          </div>
+          <img src="/assets/images/atozlk-logo.jpg" alt="AtoZlk Market Place logo" class="brand-logo-img">
           <div>
             <div class="brand-title" data-i18n="brand_name">AtoZlk Market Place</div>
             <div class="brand-sub" data-i18n="brand_tagline">Sri Lankan Business Discovery &amp; Promotion Platform</div>
@@ -286,60 +279,75 @@
   <footer class="site-footer">
     <div class="container">
       <div class="footer-grid">
+        <!-- Column 1: AtoZlk Market Place -->
         <div class="footer-col">
-          <div class="brand" style="margin-bottom:10px;">
-            <div class="brand-mark" style="background:rgba(255,255,255,0.16);box-shadow:none;" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 9l2-5h14l2 5"/>
-                <path d="M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9"/>
-                <path d="M9 21v-6h6v6"/>
-              </svg>
-            </div>
+          <div class="brand" style="margin-bottom:12px;">
+            <img src="/assets/images/atozlk-logo.jpg" alt="AtoZlk Market Place logo" class="brand-logo-img brand-logo-footer">
             <div>
-              <div style="font-weight:800;font-size:16px;color:#fff;" data-i18n="brand_name">AtoZlk Market Place</div>
-              <div style="font-size:12px;color:#a7f3d0;" data-i18n="brand_tagline">Sri Lankan Business Discovery &amp; Promotion Platform</div>
+              <div class="footer-brand-name" data-i18n="brand_name">AtoZlk Market Place</div>
+              <div class="footer-brand-tag" data-i18n="brand_tagline">Sri Lankan Business Discovery &amp; Promotion Platform</div>
             </div>
           </div>
-        </div>
-
-        <div class="footer-col">
-          <h4 data-i18n="footer_about">About AtoZlk</h4>
-          <div class="footer-links">
-            <a href="#about" data-i18n="footer_about">About AtoZlk</a>
-            <button type="button" id="footerRegisterBtn" data-i18n="btn_register_business">Register Your Business</button>
-            <a href="#categories" data-i18n="nav_categories">Categories</a>
-            <a href="#ads" data-i18n="footer_advertise">Advertise with AtoZlk</a>
-          </div>
-        </div>
-
-        <div class="footer-col">
-          <h4 data-i18n="nav_contact">Contact</h4>
-          <div class="footer-links">
-            <a href="#contact" data-i18n="nav_contact">Contact</a>
-            <button type="button" id="footerPrivacyBtn" data-i18n="footer_privacy">Privacy</button>
-            <button type="button" id="footerTermsBtn" data-i18n="footer_terms">Terms</button>
-            <a href="/admin.html" data-i18n="nav_admin">Admin</a>
-          </div>
-        </div>
-
-        <div class="footer-col">
-          <h4 data-i18n="footer_language">Language</h4>
-          <div class="lang-switcher" role="group" aria-label="Footer Language Switcher" style="margin-bottom:12px;">
+          <p class="footer-desc" data-i18n="footer_desc">Discover and connect with businesses, services and local businesses across Sri Lanka.</p>
+          <p class="footer-helper" data-i18n="footer_helper">Helping customers discover and connect directly with Sri Lankan businesses.</p>
+          <div class="lang-switcher footer-lang-switcher" role="group" aria-label="Footer Language Switcher">
             <button type="button" class="lang-btn active" data-lang="en">EN</button>
             <button type="button" class="lang-btn" data-lang="si">සිංහල</button>
             <button type="button" class="lang-btn" data-lang="ta">தமிழ்</button>
           </div>
-          <div style="font-size:12.5px;line-height:1.7;">
-            Admin: <span id="footerAdminName">D.M.J.Nilanpriya</span><br>
-            WhatsApp: <a id="footerAdminWa" href="https://wa.me/94775554515" target="_blank" rel="noopener" style="color:#fff;font-weight:700;">0775554515</a><br>
-            Email: <a id="footerAdminEmail" href="mailto:nilan1616@gmail.com" style="color:#fff;font-weight:700;">nilan1616@gmail.com</a>
+        </div>
+
+        <!-- Column 2: Explore -->
+        <div class="footer-col">
+          <h4 data-i18n="footer_col_explore">Explore</h4>
+          <div class="footer-links">
+            <a href="#top" data-i18n="nav_home">Home</a>
+            <a href="#categories" data-i18n="nav_categories">Categories</a>
+            <a href="#directory" data-i18n="nav_businesses">Businesses</a>
+            <a href="#ads" data-i18n="nav_ads">Advertisements</a>
+            <a href="#about" data-i18n="footer_about_us">About Us</a>
+            <a href="#contact" data-i18n="footer_contact_us">Contact Us</a>
+          </div>
+        </div>
+
+        <!-- Column 3: Business & Support -->
+        <div class="footer-col">
+          <h4 data-i18n="footer_col_business">Business &amp; Support</h4>
+          <div class="footer-links">
+            <button type="button" id="footerRegisterBtn" data-i18n="btn_register_business">Register Your Business</button>
+            <button type="button" id="footerOwnerPortalBtn" onclick="document.getElementById('openOwnerPortalBtn')?.click()" data-i18n="nav_owner_portal">Owner Portal</button>
+            <a href="/admin.html" data-i18n="footer_business_dashboard">Business Dashboard</a>
+            <a href="#ads" data-i18n="footer_advertise_your_biz">Advertise Your Business</a>
+            <a href="#contact" data-i18n="hdr_help_support">Help &amp; Support</a>
+            <button type="button" id="footerPrivacyBtn" data-i18n="footer_privacy_policy">Privacy Policy</button>
+            <button type="button" id="footerTermsBtn" data-i18n="footer_terms_conditions">Terms &amp; Conditions</button>
+          </div>
+        </div>
+
+        <!-- Column 4: Admin & Contact -->
+        <div class="footer-col">
+          <h4 data-i18n="footer_col_admin">Admin &amp; Contact</h4>
+          <div class="footer-contact-card">
+            <div class="footer-contact-role" data-i18n="footer_admin_support">Admin / Support</div>
+            <div class="footer-admin-name" id="footerAdminName">D.M.J.Nilanpriya</div>
+            <div class="footer-contact-list">
+              <a id="footerAdminEmail" href="mailto:nilan1616@gmail.com">
+                <span class="footer-contact-lbl" data-i18n="footer_lbl_email">Email:</span> nilan1616@gmail.com
+              </a>
+              <a id="footerAdminCall" href="tel:0775554515">
+                <span class="footer-contact-lbl" data-i18n="footer_lbl_call">Call:</span> 0775554515
+              </a>
+              <a id="footerAdminWa" href="https://wa.me/94775554515" target="_blank" rel="noopener" class="footer-wa-link">
+                <span class="footer-contact-lbl" data-i18n="footer_lbl_whatsapp">WhatsApp:</span> 0775554515
+              </a>
+            </div>
           </div>
         </div>
       </div>
 
       <div class="footer-bottom">
-        <span>© 2026 AtoZlk Market Place • Sri Lanka</span>
-        <span data-i18n="hero_badge">Not a shopping cart • Direct Sri Lankan business connections</span>
+        <span data-i18n="footer_copyright">© 2026 AtoZlk Market Place. All Rights Reserved.</span>
+        <span class="footer-hierarchy-pill" data-i18n="footer_hierarchy">Province → District → DS Division → Town</span>
       </div>
     </div>
   </footer>

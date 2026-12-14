@@ -477,11 +477,11 @@
         <div class="form-grid-2">
           <div class="form-group">
             <label>${escapeHtml(t('owner_email'))}</label>
-            <input type="email" id="ownerLoginEmail" class="form-control" required>
+            <input type="text" id="ownerLoginEmail" class="form-control" placeholder="${escapeHtml(t('owner_identifier_placeholder'))}" autocomplete="username" required>
           </div>
           <div class="form-group">
             <label>${escapeHtml(t('owner_password'))}</label>
-            <input type="password" id="ownerLoginPass" class="form-control" required>
+            <input type="password" id="ownerLoginPass" class="form-control" autocomplete="current-password" required>
           </div>
         </div>
         <div style="margin-top:12px;">
@@ -496,7 +496,7 @@
         await request('/api/owner/login', {
           method: 'POST',
           body: JSON.stringify({
-            email: document.getElementById('ownerLoginEmail').value,
+            identifier: document.getElementById('ownerLoginEmail').value,
             password: document.getElementById('ownerLoginPass').value
           })
         });
@@ -580,7 +580,7 @@
 
     container.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-        <strong>${escapeHtml(data.ownerEmail)}</strong>
+        <strong>${escapeHtml(data.ownerDisplay || data.ownerEmail)}</strong>
         <button type="button" id="ownerLogoutBtn" class="btn btn-outline btn-sm">${escapeHtml(t('owner_logout_btn'))}</button>
       </div>
       <div id="ownerPortalAlert"></div>

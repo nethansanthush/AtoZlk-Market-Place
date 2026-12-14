@@ -1,6 +1,6 @@
 const express = require('express');
 const { getDb } = require('../db/database');
-const { verifyPassword } = require('../utils/security');
+const { verifyPassword, formatSriLankaWhatsApp } = require('../utils/security');
 const { createUploader, toUploadUrl } = require('../utils/upload');
 const { createWhatsAppNotification, getAdminWhatsAppContact } = require('../utils/whatsapp');
 const {
@@ -17,30 +17,113 @@ const router = express.Router();
 const ownerImageUploader = createUploader('businesses');
 const loginLimiter = createRateLimiter({ windowMs: 15 * 60_000, max: 15, keyPrefix: 'owner_login' });
 
+function getOwnerAuthorizedBusinesses(db, req) {
+  if (req.ownerEmail && req.ownerEmail.startsWith('wa:')) {
+    const waDigits = req.ownerEmail.slice(3);
+    const authBiz = db
+      .prepare('SELECT id, email FROM businesses WHERE id = ?')
+      .get(req.ownerSession.user_id);
+    if (!authBiz) return [];
+    const all = db
+      .prepare(`
+        SELECT id, business_name, owner_name, email, phone, whatsapp, status, rejection_reason,
+               logo_url, photo1_url, photo2_url, created_at
+        FROM businesses
+        WHERE whatsapp != ''
+        ORDER BY id DESC
+      `)
+      .all();
+    return all.filter(
+      (b) =>
+        formatSriLankaWhatsApp(b.whatsapp) === waDigits &&
+        (b.id === authBiz.id || b.email.toLowerCase() === authBiz.email.toLowerCase())
+    );
+  }
+
+  return db
+    .prepare(`
+      SELECT id, business_name, owner_name, email, phone, whatsapp, status, rejection_reason,
+             logo_url, photo1_url, photo2_url, created_at
+      FROM businesses
+      WHERE LOWER(email) = ?
+      ORDER BY id DESC
+    `)
+    .all(req.ownerEmail);
+}
+
+function isBusinessOwnedBySession(db, business, req) {
+  if (!business) return false;
+  if (req.ownerEmail && req.ownerEmail.startsWith('wa:')) {
+    const waDigits = req.ownerEmail.slice(3);
+    const authBiz = db
+      .prepare('SELECT id, email FROM businesses WHERE id = ?')
+      .get(req.ownerSession.user_id);
+    if (!authBiz) return false;
+    return (
+      formatSriLankaWhatsApp(business.whatsapp) === waDigits &&
+      (business.id === authBiz.id || business.email.toLowerCase() === authBiz.email.toLowerCase())
+    );
+  }
+  return business.email.toLowerCase() === req.ownerEmail.toLowerCase();
+}
+
 router.post('/login', loginLimiter, (req, res) => {
   const db = getDb();
-  const { email, password } = req.body || {};
-  if (!email || !password) {
-    return res.status(400).json({ error: 'MISSING_CREDENTIALS', message: 'Email and password are required.' });
+  const { identifier, email, whatsapp, password } = req.body || {};
+  const rawLogin = String(identifier || email || whatsapp || '').trim();
+  if (!rawLogin || !password) {
+    return res.status(400).json({
+      error: 'MISSING_CREDENTIALS',
+      message: 'Business email or WhatsApp number and password are required.'
+    });
   }
 
-  const normalizedEmail = String(email).trim().toLowerCase();
-  const businesses = db
-    .prepare('SELECT id, email, owner_name, owner_password_hash FROM businesses WHERE LOWER(email) = ?')
-    .all(normalizedEmail);
+  let matched = null;
+  let sessionIdentity = '';
+  let displayIdentity = '';
 
-  const matched = businesses.find((b) => verifyPassword(password, b.owner_password_hash));
+  if (rawLogin.includes('@')) {
+    const normalizedEmail = rawLogin.toLowerCase();
+    const businesses = db
+      .prepare('SELECT id, email, whatsapp, owner_name, owner_password_hash FROM businesses WHERE LOWER(email) = ?')
+      .all(normalizedEmail);
+    matched = businesses.find((b) => verifyPassword(password, b.owner_password_hash));
+    sessionIdentity = normalizedEmail;
+    displayIdentity = normalizedEmail;
+  } else {
+    const normalizedWa = formatSriLankaWhatsApp(rawLogin);
+    if (!normalizedWa || normalizedWa.length < 9) {
+      return res.status(401).json({
+        error: 'INVALID_CREDENTIALS',
+        message: 'Invalid owner email / WhatsApp number or password.'
+      });
+    }
+    const candidates = db
+      .prepare("SELECT id, email, whatsapp, owner_name, owner_password_hash FROM businesses WHERE whatsapp != ''")
+      .all();
+    matched = candidates.find(
+      (b) => formatSriLankaWhatsApp(b.whatsapp) === normalizedWa && verifyPassword(password, b.owner_password_hash)
+    );
+    sessionIdentity = `wa:${normalizedWa}`;
+    displayIdentity = `+${normalizedWa}`;
+  }
+
   if (!matched) {
-    return res.status(401).json({ error: 'INVALID_CREDENTIALS', message: 'Invalid owner email or password.' });
+    return res.status(401).json({
+      error: 'INVALID_CREDENTIALS',
+      message: 'Invalid owner email / WhatsApp number or password.'
+    });
   }
 
-  const { raw } = createSession('owner', matched.id, normalizedEmail);
+  const { raw } = createSession('owner', matched.id, sessionIdentity);
   setSessionCookie(res, OWNER_COOKIE, raw);
 
   res.json({
     ok: true,
     owner: {
-      email: normalizedEmail,
+      email: matched.email,
+      whatsapp: matched.whatsapp,
+      display: displayIdentity,
       name: matched.owner_name
     }
   });
@@ -56,15 +139,7 @@ router.post('/logout', (req, res) => {
 
 router.get('/me', requireOwner, (req, res) => {
   const db = getDb();
-  const businesses = db
-    .prepare(`
-      SELECT id, business_name, owner_name, email, phone, whatsapp, status, rejection_reason,
-             logo_url, photo1_url, photo2_url, created_at
-      FROM businesses
-      WHERE LOWER(email) = ?
-      ORDER BY id DESC
-    `)
-    .all(req.ownerEmail);
+  const businesses = getOwnerAuthorizedBusinesses(db, req);
 
   const ids = businesses.map((b) => b.id);
   let imageRequests = [];
@@ -81,8 +156,13 @@ router.get('/me', requireOwner, (req, res) => {
       .all(...ids);
   }
 
+  const ownerDisplay = req.ownerEmail.startsWith('wa:')
+    ? `+${req.ownerEmail.slice(3)}`
+    : req.ownerEmail;
+
   res.json({
-    ownerEmail: req.ownerEmail,
+    ownerEmail: req.ownerEmail.startsWith('wa:') ? businesses[0]?.email || '' : req.ownerEmail,
+    ownerDisplay,
     businesses,
     imageRequests
   });
@@ -109,10 +189,10 @@ router.post('/businesses/:id/image-request', requireOwner, ownerImageUploader.si
   }
 
   const business = db
-    .prepare('SELECT id, business_name, email, status, logo_url, photo1_url, photo2_url FROM businesses WHERE id = ?')
+    .prepare('SELECT id, business_name, email, whatsapp, status, logo_url, photo1_url, photo2_url FROM businesses WHERE id = ?')
     .get(businessId);
 
-  if (!business || business.email.toLowerCase() !== req.ownerEmail.toLowerCase()) {
+  if (!isBusinessOwnedBySession(db, business, req)) {
     return res.status(403).json({
       error: 'OWNER_FORBIDDEN',
       message: 'You do not have permission to update images for this business.'
