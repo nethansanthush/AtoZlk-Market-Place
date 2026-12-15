@@ -12,6 +12,7 @@
     adminContact: null,
     selectedHeroIdx: 0,
     isSearchActive: false,
+    filterMode: 'none',
     directoryRequestSeq: 0,
     resetAllFilters: null,
     filters: {
@@ -408,6 +409,7 @@
     if (sortEl && sortEl.value) {
       state.filters.sort = sortEl.value;
     }
+    state.filterMode = 'category';
     state.filters.categoryId = catId ? String(catId) : '';
     state.filters.subcategoryId = subId ? String(subId) : '';
     document.getElementById('filterCategory').value = state.filters.categoryId;
@@ -433,20 +435,46 @@
   }
 
   function getSelectedLocationLabels() {
-    return ['filterProvince', 'filterDistrict', 'filterDsDivision', 'filterTown']
+    const raw = ['filterProvince', 'filterDistrict', 'filterDsDivision', 'filterTown']
       .map((id) => {
         const el = document.getElementById(id);
         if (!el || !el.value) return '';
         return el.options[el.selectedIndex]?.textContent?.trim() || '';
       })
       .filter(Boolean);
+    return raw.filter((val, idx) => idx === 0 || val !== raw[idx - 1]);
+  }
+
+  function formatResultsHeading(catLabel, subLabel, deepestLoc) {
+    const titleCat = subLabel ? `${catLabel} • ${subLabel}` : catLabel;
+    const lang = document.documentElement.lang || 'en';
+    if (titleCat && deepestLoc) {
+      if (lang === 'si') return `${deepestLoc} — ${titleCat} ${t('category_businesses_suffix')}`;
+      if (lang === 'ta') return `${deepestLoc} — ${titleCat} ${t('category_businesses_suffix')}`;
+      return `${titleCat} ${t('category_businesses_suffix')} in ${deepestLoc}`;
+    }
+    if (titleCat) {
+      return `${titleCat} ${t('category_businesses_suffix')}`;
+    }
+    if (deepestLoc) {
+      if (lang === 'si' || lang === 'ta') return `${deepestLoc} — ${t('category_businesses_suffix')}`;
+      return `Businesses in ${deepestLoc}`;
+    }
+    return t('filtered_results_title');
   }
 
   function updateDirectoryHeader(resultCount = null) {
+    const directorySec = document.getElementById('directory');
+    const badgeEl = document.getElementById('directoryResultsBadge');
     const headingEl = document.getElementById('directoryHeading');
     const subheadingEl = document.getElementById('directorySubheading');
     const clearBtn = document.getElementById('clearFiltersQuickBtn');
     if (clearBtn) clearBtn.textContent = t('btn_clear_filters');
+    if (directorySec) directorySec.classList.toggle('search-results-active', state.isSearchActive);
+    if (badgeEl) {
+      badgeEl.hidden = !state.isSearchActive;
+      badgeEl.textContent = t('search_results_badge');
+    }
 
     if (!state.isSearchActive) {
       if (headingEl) headingEl.textContent = t('section_directory');
@@ -456,39 +484,37 @@
 
     const cat = state.categories.find((c) => String(c.id) === String(state.filters.categoryId));
     const sub = cat?.subcategories?.find((s) => String(s.id) === String(state.filters.subcategoryId));
+    const catName = cat ? localizedField(cat, 'name') : '';
+    const subName = sub ? localizedField(sub, 'name') : '';
+    const locLabels = getSelectedLocationLabels();
+    const deepestLoc = locLabels.length ? locLabels[locLabels.length - 1] : '';
 
     if (headingEl) {
-      if (cat) {
-        const catName = localizedField(cat, 'name');
-        const subName = sub ? localizedField(sub, 'name') : '';
-        headingEl.textContent = subName
-          ? `${catName} • ${subName} ${t('category_businesses_suffix')}`
-          : `${catName} ${t('category_businesses_suffix')}`;
-      } else {
-        headingEl.textContent = t('filtered_results_title');
-      }
+      headingEl.textContent = formatResultsHeading(catName, subName, deepestLoc);
     }
 
     if (subheadingEl) {
       const parts = [];
+      if (catName) {
+        parts.push(subName ? `${catName} • ${subName}` : catName);
+      }
+      if (locLabels.length) parts.push(...locLabels);
+      if (state.filters.q && state.filters.q.trim()) parts.push(`"${state.filters.q.trim()}"`);
       if (typeof resultCount === 'number') {
         parts.push(`${resultCount} ${t(resultCount === 1 ? 'filtered_count_single' : 'filtered_count_plural')}`);
       }
-      if (cat) {
-        const catName = localizedField(cat, 'name');
-        const subName = sub ? localizedField(sub, 'name') : '';
-        parts.push(subName ? `${catName} • ${subName}` : catName);
-      }
-      const locLabels = getSelectedLocationLabels();
-      if (locLabels.length) parts.push(locLabels.join(' → '));
-      if (state.filters.q && state.filters.q.trim()) parts.push(`"${state.filters.q.trim()}"`);
       subheadingEl.textContent = parts.length ? parts.join(' • ') : t('section_directory_sub');
     }
   }
 
   function syncSearchSectionsVisibility(resultCount = null) {
+    if (!state.isSearchActive) state.filterMode = 'none';
+    const categoriesSec = document.getElementById('categories');
     const featuredSec = document.getElementById('featured');
     const adsSec = document.getElementById('ads');
+    if (categoriesSec) {
+      categoriesSec.style.display = state.isSearchActive && state.filterMode === 'search' ? 'none' : '';
+    }
     if (featuredSec) featuredSec.style.display = state.isSearchActive ? 'none' : '';
     if (adsSec) adsSec.style.display = state.isSearchActive ? 'none' : '';
     updateDirectoryHeader(resultCount);
@@ -498,7 +524,7 @@
     const container = document.getElementById(containerId);
     if (!businesses || businesses.length === 0) {
       if (containerId === 'directoryGrid' && state.isSearchActive) {
-        container.innerHTML = `<div class="alert alert-info" style="grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;"><span>${escapeHtml(t(emptyKey))}</span><button type="button" class="btn btn-primary btn-sm" id="inlineClearSearchBtn">${escapeHtml(t('btn_clear_filters'))}</button></div>`;
+        container.innerHTML = `<div class="alert alert-info" style="grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;"><span>${escapeHtml(t('no_search_results'))}</span><button type="button" class="btn btn-primary btn-sm" id="inlineClearSearchBtn">${escapeHtml(t('btn_clear_filters'))}</button></div>`;
         document.getElementById('inlineClearSearchBtn')?.addEventListener('click', () => state.resetAllFilters?.());
       } else {
         container.innerHTML = `<div class="alert alert-info" style="grid-column:1/-1;">${escapeHtml(t(emptyKey))}</div>`;
@@ -1043,15 +1069,17 @@
     });
 
     document.getElementById('hdrProvinceQuick')?.addEventListener('change', async (e) => {
+      state.filterMode = 'search';
       await filterLocationChain?.setProvince(e.target.value);
       await loadDirectoryBusinesses();
-      document.getElementById('find-near-you')?.scrollIntoView({ behavior: 'smooth' });
+      document.getElementById('directory')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
 
-    document.getElementById('headerSearchForm')?.addEventListener('submit', (e) => {
+    document.getElementById('headerSearchForm')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const q = document.getElementById('hdrSearchInput').value.trim();
       const catId = document.getElementById('hdrCategoryQuick').value;
+      state.filterMode = 'search';
       state.filters.q = q;
       state.filters.categoryId = catId;
       state.filters.subcategoryId = '';
@@ -1059,8 +1087,8 @@
       document.getElementById('filterCategory').value = catId;
       syncSubcategoryDropdown('filterCategory', 'filterSubcategory');
       renderCategories();
-      loadDirectoryBusinesses();
-      document.getElementById('directory')?.scrollIntoView({ behavior: 'smooth' });
+      await loadDirectoryBusinesses();
+      document.getElementById('directory')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
 
     // Dependent category filter
@@ -1072,8 +1100,9 @@
       syncSubcategoryDropdown('filterCategory', 'filterSubcategory');
     });
 
-    document.getElementById('searchForm').addEventListener('submit', (e) => {
+    document.getElementById('searchForm').addEventListener('submit', async (e) => {
       e.preventDefault();
+      state.filterMode = 'search';
       state.filters.q = document.getElementById('filterKeyword').value.trim();
       state.filters.categoryId = document.getElementById('filterCategory').value;
       state.filters.subcategoryId = document.getElementById('filterSubcategory').value;
@@ -1086,11 +1115,18 @@
       const hdrCat = document.getElementById('hdrCategoryQuick');
       if (hdrCat) hdrCat.value = state.filters.categoryId;
       renderCategories();
-      loadDirectoryBusinesses();
-      document.getElementById('directory')?.scrollIntoView({ behavior: 'smooth' });
+      await loadDirectoryBusinesses();
+      const dirEl = document.getElementById('directory');
+      const headEl = document.getElementById('directoryHeading');
+      if (headEl) {
+        headEl.setAttribute('tabindex', '-1');
+        headEl.focus({ preventScroll: true });
+      }
+      dirEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
 
     const resetAllFilters = () => {
+      state.filterMode = 'none';
       state.filters = {
         q: '',
         categoryId: '',

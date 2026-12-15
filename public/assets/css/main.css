@@ -736,6 +736,45 @@ a {
 }
 
 /* ---------- Business Cards ---------- */
+#directory {
+  scroll-margin-top: 128px;
+}
+
+.search-results-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  margin-bottom: 8px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  border: 1px solid var(--primary-border);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.search-results-badge[hidden] {
+  display: none;
+}
+
+#directory.search-results-active .section-header {
+  background: #ffffff;
+  border: 1px solid var(--primary-border);
+  border-left: 5px solid var(--primary);
+  border-radius: 16px;
+  padding: 18px 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+#directory.search-results-active #directorySubheading {
+  color: #1e293b;
+  font-weight: 600;
+  margin-top: 6px;
+}
+
 .business-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
@@ -1599,6 +1638,12 @@ a {
   .form-grid-2,
   .gallery-row {
     grid-template-columns: 1fr;
+  }
+  #directory {
+    scroll-margin-top: 235px;
+  }
+  #directory.search-results-active .section-header {
+    padding: 14px 16px;
   }
   .lightbox-backdrop {
     padding: 12px;
