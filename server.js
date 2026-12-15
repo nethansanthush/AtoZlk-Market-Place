@@ -2,6 +2,8 @@ const path = require('node:path');
 const express = require('express');
 const config = require('./src/config');
 const { seedDatabase } = require('./src/db/seed');
+const { getDb } = require('./src/db/database');
+const { buildRobotsTxt, buildSitemapXml } = require('./src/utils/seo');
 const publicRoutes = require('./src/routes/public');
 const ownerRoutes = require('./src/routes/owner');
 const adminRoutes = require('./src/routes/admin');
@@ -40,6 +42,17 @@ function createApp() {
   app.use('/api/public', publicRoutes);
   app.use('/api/owner', ownerRoutes);
   app.use('/api/admin', adminRoutes);
+
+  app.get('/robots.txt', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+    res.type('text/plain; charset=utf-8').send(buildRobotsTxt());
+  });
+
+  app.get('/sitemap.xml', (_req, res) => {
+    const db = getDb();
+    res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+    res.type('application/xml; charset=utf-8').send(buildSitemapXml(db));
+  });
 
   app.get('/admin', (_req, res) => {
     res.sendFile(path.join(config.rootDir, 'public', 'admin.html'));

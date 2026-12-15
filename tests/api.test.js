@@ -577,3 +577,42 @@ test('8. Strict 3-category & 3-subcategory limit across Email, WhatsApp, and Pho
   const countAfterDirectInsert = db.prepare('SELECT COUNT(*) AS c FROM business_categories WHERE business_id = ?').get(bizId).c;
   assert.equal(countAfterDirectInsert, 4);
 });
+
+test('9. SEO sitemap.xml and robots.txt serve valid public routes only', async () => {
+  const robotsRes = await fetch(`${baseUrl}/robots.txt`);
+  assert.equal(robotsRes.status, 200);
+  assert.match(robotsRes.headers.get('content-type') || '', /text\/plain/i);
+  const robotsText = await robotsRes.text();
+  assert.match(robotsText, /^User-agent:\s*\*/m);
+  assert.match(robotsText, /^Allow:\s*\/$/m);
+  assert.match(robotsText, /^Disallow:\s*\/admin$/m);
+  assert.match(robotsText, /^Disallow:\s*\/admin\.html$/m);
+  assert.match(robotsText, /^Disallow:\s*\/api\/$/m);
+  assert.match(robotsText, /^Sitemap:\s*https:\/\/atozlk\.com\/sitemap\.xml$/m);
+
+  const sitemapRes = await fetch(`${baseUrl}/sitemap.xml`);
+  assert.equal(sitemapRes.status, 200);
+  assert.match(sitemapRes.headers.get('content-type') || '', /xml/i);
+  const xml = await sitemapRes.text();
+  assert.ok(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>'));
+  assert.match(xml, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
+  assert.match(xml, /<loc>https:\/\/atozlk\.com\/<\/loc>/);
+  assert.match(xml, /<loc>https:\/\/atozlk\.com\/search-results<\/loc>/);
+  assert.match(xml, /<loc>https:\/\/atozlk\.com\/search-results\?category=Footwear<\/loc>/);
+  assert.match(xml, /<loc>https:\/\/atozlk\.com\/search-results\?category=Footwear&amp;subcategory=Casual%20%26%20Sports%20Shoes<\/loc>/);
+  assert.equal(xml.includes('/admin'), false);
+  assert.equal(xml.includes('/api/'), false);
+  assert.equal(xml.includes('localhost'), false);
+
+  const urlMatches = xml.match(/<url>/g) || [];
+  // 2 core public pages + 22 categories + 88 subcategories = 112 URLs
+  assert.equal(urlMatches.length, 112);
+
+  // Verify public homepage & admin HTML SEO robots tags
+  const homeHtml = await (await fetch(`${baseUrl}/`)).text();
+  assert.match(homeHtml, /<meta name="robots" content="index, follow">/);
+  assert.match(homeHtml, /<link rel="canonical" id="canonicalLink" href="https:\/\/atozlk\.com\/">/);
+
+  const adminHtml = await (await fetch(`${baseUrl}/admin.html`)).text();
+  assert.match(adminHtml, /<meta name="robots" content="noindex, nofollow">/);
+});

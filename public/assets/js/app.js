@@ -1158,6 +1158,9 @@
         summaryEl.hidden = true;
         summaryEl.innerHTML = '';
       }
+      document.title = 'AtoZlk Market Place — Sri Lankan Business Discovery & Promotion';
+      const canonicalEl = document.getElementById('canonicalLink');
+      if (canonicalEl) canonicalEl.setAttribute('href', 'https://atozlk.com/');
       return;
     }
 
@@ -1167,9 +1170,15 @@
     const subName = sub ? localizedField(sub, 'name') : '';
     const locLabels = getSelectedLocationLabels();
     const deepestLoc = locLabels.length ? locLabels[locLabels.length - 1] : '';
+    const resultsHeading = formatResultsHeading(catName, subName, deepestLoc);
 
     if (headingEl) {
-      headingEl.textContent = formatResultsHeading(catName, subName, deepestLoc);
+      headingEl.textContent = resultsHeading;
+    }
+    document.title = `${resultsHeading} — AtoZlk Market Place`;
+    const canonicalEl = document.getElementById('canonicalLink');
+    if (canonicalEl) {
+      canonicalEl.setAttribute('href', `https://atozlk.com${buildSearchResultsUrl()}`);
     }
 
     if (subheadingEl) {
