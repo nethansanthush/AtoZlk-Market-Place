@@ -112,10 +112,18 @@
                 <option value="rating" data-i18n="sort_rating">Highest Rated</option>
               </select>
 
-              <select id="filterProvince" class="form-select"></select>
-              <select id="filterDistrict" class="form-select" disabled></select>
-              <select id="filterDsDivision" class="form-select" disabled></select>
-              <select id="filterTown" class="form-select" disabled></select>
+              <select id="filterProvince" class="form-select">
+                <option value="" data-i18n="select_province">Select Province</option>
+              </select>
+              <select id="filterDistrict" class="form-select" disabled>
+                <option value="" data-i18n="select_district">Select District</option>
+              </select>
+              <select id="filterDsDivision" class="form-select" disabled>
+                <option value="" data-i18n="select_ds_division">Select DS Division</option>
+              </select>
+              <select id="filterTown" class="form-select" disabled>
+                <option value="" data-i18n="select_town">Select Town</option>
+              </select>
             </div>
             <div class="search-actions">
               <button type="button" id="resetFiltersBtn" class="btn btn-outline btn-sm" data-i18n="btn_reset">Reset</button>
@@ -421,19 +429,27 @@
           </div>
           <div class="form-group">
             <label data-i18n="reg_province"></label>
-            <select name="province_id" id="regProvince" class="form-select" required></select>
+            <select name="province_id" id="regProvince" class="form-select" required>
+              <option value="" data-i18n="select_province">Select Province</option>
+            </select>
           </div>
           <div class="form-group">
             <label data-i18n="reg_district"></label>
-            <select name="district_id" id="regDistrict" class="form-select" required disabled></select>
+            <select name="district_id" id="regDistrict" class="form-select" required disabled>
+              <option value="" data-i18n="select_district">Select District</option>
+            </select>
           </div>
           <div class="form-group">
             <label data-i18n="reg_ds"></label>
-            <select name="ds_division_id" id="regDsDivision" class="form-select" required disabled></select>
+            <select name="ds_division_id" id="regDsDivision" class="form-select" required disabled>
+              <option value="" data-i18n="select_ds_division">Select DS Division</option>
+            </select>
           </div>
           <div class="form-group">
             <label data-i18n="reg_town"></label>
-            <select name="town_id" id="regTown" class="form-select" required disabled></select>
+            <select name="town_id" id="regTown" class="form-select" required disabled>
+              <option value="" data-i18n="select_town">Select Town</option>
+            </select>
           </div>
           <div class="form-group full">
             <label data-i18n="reg_full_address"></label>

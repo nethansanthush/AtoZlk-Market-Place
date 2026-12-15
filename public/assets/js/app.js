@@ -40,19 +40,157 @@
     el.innerHTML = message ? `<div class="alert alert-${type}">${escapeHtml(message)}</div>` : '';
   }
 
-  async function loadDependentSelect(url, selectEl, placeholderKey, labelFn) {
+  function resetSelectElement(selectEl, placeholderKey) {
+    if (!selectEl) return;
+    selectEl.dataset.locToken = String((Number(selectEl.dataset.locToken) || 0) + 1);
+    selectEl._locRows = [];
     selectEl.innerHTML = `<option value="">${escapeHtml(t(placeholderKey))}</option>`;
+    selectEl.value = '';
     selectEl.disabled = true;
-    const rows = await request(url);
-    for (const row of rows) {
+  }
+
+  function renderSelectOptions(selectEl, rows, placeholderKey, labelFn, preserveValue = '') {
+    if (!selectEl) return;
+    selectEl._locRows = rows || [];
+    selectEl.innerHTML = `<option value="">${escapeHtml(t(placeholderKey))}</option>`;
+    for (const row of selectEl._locRows) {
       const opt = document.createElement('option');
       opt.value = row.id;
       opt.textContent = labelFn ? labelFn(row) : row.name_en;
       selectEl.appendChild(opt);
     }
-    selectEl.disabled = rows.length === 0;
+    const targetVal = preserveValue ? String(preserveValue) : '';
+    const hasMatch = targetVal && selectEl._locRows.some((r) => String(r.id) === targetVal);
+    selectEl.value = hasMatch ? targetVal : '';
+    selectEl.disabled = selectEl._locRows.length === 0;
+  }
+
+  async function loadDependentSelect(url, selectEl, placeholderKey, labelFn) {
+    const token = (Number(selectEl.dataset.locToken) || 0) + 1;
+    resetSelectElement(selectEl, placeholderKey);
+    selectEl.dataset.locToken = String(token);
+    const rows = await request(url);
+    if (selectEl.dataset.locToken !== String(token)) return [];
+    renderSelectOptions(selectEl, rows, placeholderKey, labelFn);
     return rows;
   }
+
+  function createLocationChain({ provinceId, districtId, dsDivisionId, townId, mirrorProvinceId, onSync }) {
+    const provEl = document.getElementById(provinceId);
+    const distEl = document.getElementById(districtId);
+    const dsEl = document.getElementById(dsDivisionId);
+    const townEl = document.getElementById(townId);
+    const mirrorEl = mirrorProvinceId ? document.getElementById(mirrorProvinceId) : null;
+
+    const emitSync = () => {
+      if (onSync) {
+        onSync({
+          provinceId: provEl?.value || '',
+          districtId: distEl?.value || '',
+          dsDivisionId: dsEl?.value || '',
+          townId: townEl?.value || ''
+        });
+      }
+    };
+
+    const populateProvinces = (forcedValue) => {
+      const currentVal = forcedValue !== undefined ? String(forcedValue) : provEl?.value || '';
+      if (provEl) {
+        provEl.innerHTML = `<option value="">${escapeHtml(t('select_province'))}</option>`;
+        for (const prov of state.provinces) {
+          provEl.appendChild(new Option(localizedField(prov, 'name'), prov.id));
+        }
+        const hasMatch = currentVal && state.provinces.some((p) => String(p.id) === currentVal);
+        provEl.value = hasMatch ? currentVal : '';
+      }
+      if (mirrorEl) {
+        mirrorEl.innerHTML = `<option value="">${escapeHtml(t('hdr_location_label'))} (${escapeHtml(t('hdr_location_sub'))})</option>`;
+        for (const prov of state.provinces) {
+          mirrorEl.appendChild(new Option(localizedField(prov, 'name'), prov.id));
+        }
+        mirrorEl.value = provEl?.value || '';
+      }
+    };
+
+    const refreshLanguage = (forcedProvinceValue) => {
+      populateProvinces(forcedProvinceValue);
+      const refreshLevel = (el, key, labelFn) => {
+        if (!el) return;
+        const rows = el._locRows || [];
+        if (rows.length > 0 && !el.disabled) {
+          renderSelectOptions(el, rows, key, labelFn, el.value);
+        } else {
+          resetSelectElement(el, key);
+        }
+      };
+      refreshLevel(distEl, 'select_district', (d) => localizedField(d, 'name'));
+      refreshLevel(dsEl, 'select_ds_division', (ds) => localizedField(ds, 'name'));
+      refreshLevel(townEl, 'select_town', (tw) => localizedField(tw, 'name'));
+    };
+
+    const setProvince = async (val) => {
+      const provVal = val ? String(val) : '';
+      if (provEl) provEl.value = provVal;
+      if (mirrorEl) mirrorEl.value = provVal;
+      resetSelectElement(distEl, 'select_district');
+      resetSelectElement(dsEl, 'select_ds_division');
+      resetSelectElement(townEl, 'select_town');
+      emitSync();
+      if (!provVal) return;
+      await loadDependentSelect(
+        `/api/public/locations/districts?provinceId=${encodeURIComponent(provVal)}`,
+        distEl,
+        'select_district',
+        (d) => localizedField(d, 'name')
+      );
+    };
+
+    const setDistrict = async (val) => {
+      const distVal = val ? String(val) : '';
+      resetSelectElement(dsEl, 'select_ds_division');
+      resetSelectElement(townEl, 'select_town');
+      emitSync();
+      if (!distVal) return;
+      await loadDependentSelect(
+        `/api/public/locations/ds-divisions?districtId=${encodeURIComponent(distVal)}`,
+        dsEl,
+        'select_ds_division',
+        (ds) => localizedField(ds, 'name')
+      );
+    };
+
+    const setDsDivision = async (val) => {
+      const dsVal = val ? String(val) : '';
+      resetSelectElement(townEl, 'select_town');
+      emitSync();
+      if (!dsVal) return;
+      await loadDependentSelect(
+        `/api/public/locations/towns?dsDivisionId=${encodeURIComponent(dsVal)}`,
+        townEl,
+        'select_town',
+        (tw) => localizedField(tw, 'name')
+      );
+    };
+
+    const reset = () => {
+      if (provEl) provEl.value = '';
+      if (mirrorEl) mirrorEl.value = '';
+      resetSelectElement(distEl, 'select_district');
+      resetSelectElement(dsEl, 'select_ds_division');
+      resetSelectElement(townEl, 'select_town');
+      emitSync();
+    };
+
+    provEl?.addEventListener('change', (e) => setProvince(e.target.value));
+    distEl?.addEventListener('change', (e) => setDistrict(e.target.value));
+    dsEl?.addEventListener('change', (e) => setDsDivision(e.target.value));
+    townEl?.addEventListener('change', () => emitSync());
+
+    return { populateProvinces, refreshLanguage, setProvince, reset };
+  }
+
+  let filterLocationChain = null;
+  let regLocationChain = null;
 
   function populateCategoryDropdowns() {
     const filterCat = document.getElementById('filterCategory');
@@ -96,25 +234,8 @@
   }
 
   function populateProvinceDropdowns() {
-    const fProv = document.getElementById('filterProvince');
-    const rProv = document.getElementById('regProvince');
-    const hProv = document.getElementById('hdrProvinceQuick');
-    const curF = state.filters.provinceId;
-    const curR = rProv.value;
-
-    fProv.innerHTML = `<option value="">${escapeHtml(t('filter_all_provinces'))}</option>`;
-    rProv.innerHTML = `<option value="">${escapeHtml(t('filter_all_provinces'))}</option>`;
-    if (hProv) hProv.innerHTML = `<option value="">${escapeHtml(t('hdr_location_label'))} (${escapeHtml(t('hdr_location_sub'))})</option>`;
-
-    for (const prov of state.provinces) {
-      const label = localizedField(prov, 'name');
-      fProv.appendChild(new Option(label, prov.id));
-      rProv.appendChild(new Option(label, prov.id));
-      if (hProv) hProv.appendChild(new Option(label, prov.id));
-    }
-    fProv.value = curF || '';
-    if (hProv) hProv.value = curF || '';
-    rProv.value = curR || '';
+    if (filterLocationChain) filterLocationChain.refreshLanguage(state.filters.provinceId);
+    if (regLocationChain) regLocationChain.refreshLanguage();
   }
 
   function renderHero() {
@@ -647,39 +768,29 @@
     });
   }
 
-  async function handleProvinceChange(provId) {
-    state.filters.provinceId = provId;
-    state.filters.districtId = '';
-    state.filters.dsDivisionId = '';
-    state.filters.townId = '';
-
-    document.getElementById('filterProvince').value = provId;
-    const hProv = document.getElementById('hdrProvinceQuick');
-    if (hProv) hProv.value = provId;
-
-    const fDist = document.getElementById('filterDistrict');
-    const fDs = document.getElementById('filterDsDivision');
-    const fTown = document.getElementById('filterTown');
-    fDs.innerHTML = `<option value="">${escapeHtml(t('filter_all_ds'))}</option>`;
-    fDs.disabled = true;
-    fTown.innerHTML = `<option value="">${escapeHtml(t('filter_all_towns'))}</option>`;
-    fTown.disabled = true;
-
-    if (!provId) {
-      fDist.innerHTML = `<option value="">${escapeHtml(t('filter_all_districts'))}</option>`;
-      fDist.disabled = true;
-      return;
-    }
-    await loadDependentSelect(
-      `/api/public/locations/districts?provinceId=${provId}`,
-      fDist,
-      'filter_all_districts',
-      (d) => localizedField(d, 'name')
-    );
-  }
-
   // ---------- Wire Events & Bootstrap ----------
   function setupEvents() {
+    filterLocationChain = createLocationChain({
+      provinceId: 'filterProvince',
+      districtId: 'filterDistrict',
+      dsDivisionId: 'filterDsDivision',
+      townId: 'filterTown',
+      mirrorProvinceId: 'hdrProvinceQuick',
+      onSync: ({ provinceId, districtId, dsDivisionId, townId }) => {
+        state.filters.provinceId = provinceId;
+        state.filters.districtId = districtId;
+        state.filters.dsDivisionId = dsDivisionId;
+        state.filters.townId = townId;
+      }
+    });
+
+    regLocationChain = createLocationChain({
+      provinceId: 'regProvince',
+      districtId: 'regDistrict',
+      dsDivisionId: 'regDsDivision',
+      townId: 'regTown'
+    });
+
     document.querySelectorAll('.lang-btn').forEach((btn) => {
       btn.addEventListener('click', () => setLang(btn.dataset.lang));
     });
@@ -737,7 +848,7 @@
     });
 
     document.getElementById('hdrProvinceQuick')?.addEventListener('change', async (e) => {
-      await handleProvinceChange(e.target.value);
+      await filterLocationChain?.setProvince(e.target.value);
       await loadDirectoryBusinesses();
       document.getElementById('find-near-you')?.scrollIntoView({ behavior: 'smooth' });
     });
@@ -757,44 +868,11 @@
       document.getElementById('directory')?.scrollIntoView({ behavior: 'smooth' });
     });
 
-    // Dependent filters for Location Search
+    // Dependent category filter
     document.getElementById('filterCategory').addEventListener('change', (e) => {
       state.filters.categoryId = e.target.value;
       state.filters.subcategoryId = '';
       syncSubcategoryDropdown('filterCategory', 'filterSubcategory');
-    });
-
-    document.getElementById('filterProvince').addEventListener('change', (e) => handleProvinceChange(e.target.value));
-
-    document.getElementById('filterDistrict').addEventListener('change', async (e) => {
-      const distId = e.target.value;
-      state.filters.districtId = distId;
-      state.filters.dsDivisionId = '';
-      state.filters.townId = '';
-      const fDs = document.getElementById('filterDsDivision');
-      const fTown = document.getElementById('filterTown');
-      fTown.innerHTML = `<option value="">${escapeHtml(t('filter_all_towns'))}</option>`;
-      fTown.disabled = true;
-
-      if (!distId) {
-        fDs.innerHTML = `<option value="">${escapeHtml(t('filter_all_ds'))}</option>`;
-        fDs.disabled = true;
-        return;
-      }
-      await loadDependentSelect(`/api/public/locations/ds-divisions?districtId=${distId}`, fDs, 'filter_all_ds');
-    });
-
-    document.getElementById('filterDsDivision').addEventListener('change', async (e) => {
-      const dsId = e.target.value;
-      state.filters.dsDivisionId = dsId;
-      state.filters.townId = '';
-      const fTown = document.getElementById('filterTown');
-      if (!dsId) {
-        fTown.innerHTML = `<option value="">${escapeHtml(t('filter_all_towns'))}</option>`;
-        fTown.disabled = true;
-        return;
-      }
-      await loadDependentSelect(`/api/public/locations/towns?dsDivisionId=${dsId}`, fTown, 'filter_all_towns');
     });
 
     document.getElementById('searchForm').addEventListener('submit', (e) => {
@@ -832,15 +910,7 @@
       const hdrCat = document.getElementById('hdrCategoryQuick');
       if (hdrCat) hdrCat.value = '';
       syncSubcategoryDropdown('filterCategory', 'filterSubcategory');
-      document.getElementById('filterProvince').value = '';
-      const hProv = document.getElementById('hdrProvinceQuick');
-      if (hProv) hProv.value = '';
-      document.getElementById('filterDistrict').innerHTML = `<option value="">${escapeHtml(t('filter_all_districts'))}</option>`;
-      document.getElementById('filterDistrict').disabled = true;
-      document.getElementById('filterDsDivision').innerHTML = `<option value="">${escapeHtml(t('filter_all_ds'))}</option>`;
-      document.getElementById('filterDsDivision').disabled = true;
-      document.getElementById('filterTown').innerHTML = `<option value="">${escapeHtml(t('filter_all_towns'))}</option>`;
-      document.getElementById('filterTown').disabled = true;
+      filterLocationChain?.reset();
       document.getElementById('filterSort').value = 'featured';
       renderCategories();
       loadDirectoryBusinesses();
@@ -853,53 +923,6 @@
     // Registration dependent selects & previews
     document.getElementById('regCategory').addEventListener('change', () => {
       syncSubcategoryDropdown('regCategory', 'regSubcategory');
-    });
-
-    document.getElementById('regProvince').addEventListener('change', async (e) => {
-      const provId = e.target.value;
-      const rDist = document.getElementById('regDistrict');
-      const rDs = document.getElementById('regDsDivision');
-      const rTown = document.getElementById('regTown');
-      rDs.innerHTML = `<option value="">${escapeHtml(t('filter_all_ds'))}</option>`;
-      rDs.disabled = true;
-      rTown.innerHTML = `<option value="">${escapeHtml(t('filter_all_towns'))}</option>`;
-      rTown.disabled = true;
-      if (!provId) {
-        rDist.innerHTML = `<option value="">${escapeHtml(t('filter_all_districts'))}</option>`;
-        rDist.disabled = true;
-        return;
-      }
-      await loadDependentSelect(
-        `/api/public/locations/districts?provinceId=${provId}`,
-        rDist,
-        'filter_all_districts',
-        (d) => localizedField(d, 'name')
-      );
-    });
-
-    document.getElementById('regDistrict').addEventListener('change', async (e) => {
-      const distId = e.target.value;
-      const rDs = document.getElementById('regDsDivision');
-      const rTown = document.getElementById('regTown');
-      rTown.innerHTML = `<option value="">${escapeHtml(t('filter_all_towns'))}</option>`;
-      rTown.disabled = true;
-      if (!distId) {
-        rDs.innerHTML = `<option value="">${escapeHtml(t('filter_all_ds'))}</option>`;
-        rDs.disabled = true;
-        return;
-      }
-      await loadDependentSelect(`/api/public/locations/ds-divisions?districtId=${distId}`, rDs, 'filter_all_ds');
-    });
-
-    document.getElementById('regDsDivision').addEventListener('change', async (e) => {
-      const dsId = e.target.value;
-      const rTown = document.getElementById('regTown');
-      if (!dsId) {
-        rTown.innerHTML = `<option value="">${escapeHtml(t('filter_all_towns'))}</option>`;
-        rTown.disabled = true;
-        return;
-      }
-      await loadDependentSelect(`/api/public/locations/towns?dsDivisionId=${dsId}`, rTown, 'filter_all_towns');
     });
 
     document.querySelectorAll('.reg-file-input').forEach((input) => {
@@ -922,6 +945,8 @@
       try {
         await request('/api/public/businesses/register', { method: 'POST', body: fd });
         form.reset();
+        syncSubcategoryDropdown('regCategory', 'regSubcategory');
+        regLocationChain?.reset();
         ['prevLogo', 'prevPhoto1', 'prevPhoto2'].forEach((id) => {
           document.getElementById(id).style.display = 'none';
         });
@@ -965,14 +990,9 @@
     state.adminContact = boot.adminContact;
 
     populateCategoryDropdowns();
+    filterLocationChain?.reset();
+    regLocationChain?.reset();
     populateProvinceDropdowns();
-
-    document.getElementById('filterDistrict').innerHTML = `<option value="">${escapeHtml(t('filter_all_districts'))}</option>`;
-    document.getElementById('filterDsDivision').innerHTML = `<option value="">${escapeHtml(t('filter_all_ds'))}</option>`;
-    document.getElementById('filterTown').innerHTML = `<option value="">${escapeHtml(t('filter_all_towns'))}</option>`;
-    document.getElementById('regDistrict').innerHTML = `<option value="">${escapeHtml(t('filter_all_districts'))}</option>`;
-    document.getElementById('regDsDivision').innerHTML = `<option value="">${escapeHtml(t('filter_all_ds'))}</option>`;
-    document.getElementById('regTown').innerHTML = `<option value="">${escapeHtml(t('filter_all_towns'))}</option>`;
 
     renderHero();
     renderCategories();
