@@ -651,6 +651,7 @@ a {
   display: flex;
   flex-direction: column;
   box-shadow: var(--shadow-sm);
+  cursor: pointer;
 }
 
 .category-card:hover {
