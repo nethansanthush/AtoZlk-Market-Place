@@ -527,7 +527,7 @@
 
       body.innerHTML = `
         <div class="gallery-row">
-          <img src="${escapeHtml(biz.logo_url || '/assets/defaults/categories/shops-stores.svg')}" alt="Logo">
+          <img class="gallery-logo" src="${escapeHtml(biz.logo_url || '/assets/defaults/categories/shops-stores.svg')}" alt="Logo">
           <img src="${escapeHtml(biz.photo1_url || '/assets/defaults/site/promo-1.svg')}" alt="Shop Photo 1">
           <img src="${escapeHtml(biz.photo2_url || '/assets/defaults/site/promo-2.svg')}" alt="Shop Photo 2">
         </div>
@@ -676,7 +676,7 @@
           <div class="gallery-row" style="margin-top:10px;">
             <div>
               <div style="font-size:12px;font-weight:700;margin-bottom:4px;">${escapeHtml(t('slot_logo'))}</div>
-              <img src="${escapeHtml(b.logo_url)}" alt="Logo">
+              <img class="gallery-logo" src="${escapeHtml(b.logo_url)}" alt="Logo">
             </div>
             <div>
               <div style="font-size:12px;font-weight:700;margin-bottom:4px;">${escapeHtml(t('slot_photo1'))}</div>
@@ -724,7 +724,7 @@
           <div style="font-size:12px;color:var(--muted);">${escapeHtml(r.created_at)}</div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
-          <img src="${escapeHtml(r.new_image_url)}" alt="Requested" style="width:48px;height:48px;object-fit:cover;object-position:center;border-radius:8px;display:block;flex-shrink:0;">
+          <img src="${escapeHtml(r.new_image_url)}" alt="Requested" style="width:48px;height:48px;object-fit:contain;object-position:center;border-radius:8px;border:1px solid var(--border);background:#ffffff;padding:2px;display:block;flex-shrink:0;">
           <span class="count-pill">${escapeHtml(t(`status_${r.status}`))}</span>
         </div>
       </div>

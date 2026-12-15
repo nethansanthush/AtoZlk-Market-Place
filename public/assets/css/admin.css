@@ -187,7 +187,8 @@ th {
 .thumb-sm {
   width: 56px;
   height: 42px;
-  object-fit: cover;
+  padding: 2px;
+  object-fit: contain;
   object-position: center;
   display: block;
   flex-shrink: 0;
@@ -250,11 +251,12 @@ th {
 .img-card-media {
   width: 100%;
   height: 155px;
-  object-fit: cover;
+  padding: 4px;
+  object-fit: contain;
   object-position: center;
   display: block;
   flex-shrink: 0;
-  background: #f1f5f9;
+  background: #f8fafc;
   cursor: pointer;
 }
 
