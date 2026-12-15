@@ -23,8 +23,78 @@
       townId: '',
       sort: 'featured'
     },
-    ownerData: null
+    ownerData: null,
+    lightbox: {
+      items: [],
+      index: 0
+    }
   };
+
+  function getBusinessGalleryItems(biz) {
+    const logoUrl = biz.logo_url || '/assets/defaults/categories/shops-stores.svg';
+    const items = [
+      { url: logoUrl, labelKey: 'slot_logo', bizName: biz.business_name, isLogo: true }
+    ];
+    if (biz.photo1_url) {
+      items.push({ url: biz.photo1_url, labelKey: 'slot_photo1', bizName: biz.business_name, isLogo: false });
+    } else {
+      items.push({ url: '/assets/defaults/site/promo-1.svg', labelKey: 'slot_photo1', bizName: biz.business_name, isLogo: false });
+    }
+    if (biz.photo2_url) {
+      items.push({ url: biz.photo2_url, labelKey: 'slot_photo2', bizName: biz.business_name, isLogo: false });
+    } else {
+      items.push({ url: '/assets/defaults/site/promo-2.svg', labelKey: 'slot_photo2', bizName: biz.business_name, isLogo: false });
+    }
+    return items;
+  }
+
+  function renderLightboxImage() {
+    const box = document.getElementById('imageLightbox');
+    const imgEl = document.getElementById('lightboxImg');
+    const wrapEl = document.getElementById('lightboxImgWrap');
+    const capEl = document.getElementById('lightboxCaption');
+    const cntEl = document.getElementById('lightboxCounter');
+    const prevBtn = document.getElementById('lightboxPrevBtn');
+    const nextBtn = document.getElementById('lightboxNextBtn');
+    const items = state.lightbox.items || [];
+    if (!box || !imgEl || !items.length) return;
+
+    const total = items.length;
+    const idx = ((state.lightbox.index % total) + total) % total;
+    state.lightbox.index = idx;
+    const item = items[idx];
+
+    imgEl.src = item.url;
+    const slotText = t(item.labelKey);
+    imgEl.alt = `${item.bizName} — ${slotText}`;
+    if (wrapEl) wrapEl.classList.toggle('is-logo', Boolean(item.isLogo));
+    if (capEl) capEl.textContent = `${item.bizName} — ${slotText}`;
+    if (cntEl) cntEl.textContent = `${idx + 1} / ${total}`;
+    if (prevBtn) prevBtn.hidden = total <= 1;
+    if (nextBtn) nextBtn.hidden = total <= 1;
+  }
+
+  function openImageLightbox(items, startIndex = 0) {
+    const box = document.getElementById('imageLightbox');
+    if (!box || !items || !items.length) return;
+    state.lightbox.items = items;
+    state.lightbox.index = Number(startIndex) || 0;
+    renderLightboxImage();
+    box.classList.add('open');
+    document.getElementById('lightboxCloseBtn')?.focus();
+  }
+
+  function closeImageLightbox() {
+    const box = document.getElementById('imageLightbox');
+    if (!box) return;
+    box.classList.remove('open');
+  }
+
+  function stepImageLightbox(delta) {
+    if (!state.lightbox.items.length) return;
+    state.lightbox.index = (state.lightbox.index + delta + state.lightbox.items.length) % state.lightbox.items.length;
+    renderLightboxImage();
+  }
 
   function openModal(id) {
     document.getElementById(id)?.classList.add('open');
@@ -380,8 +450,8 @@
         return `
           <article class="biz-card">
             <div class="biz-cover">
-              <img class="cover-img" src="${escapeHtml(cover)}" alt="${escapeHtml(biz.business_name)}">
-              <img class="biz-logo" src="${escapeHtml(logo)}" alt="${escapeHtml(biz.business_name)}">
+              <img class="cover-img" src="${escapeHtml(cover)}" alt="${escapeHtml(biz.business_name)}" data-card-lightbox="${biz.id}" data-lightbox-start="${biz.photo1_url ? 1 : biz.photo2_url ? 2 : 1}">
+              <img class="biz-logo" src="${escapeHtml(logo)}" alt="${escapeHtml(biz.business_name)}" data-card-lightbox="${biz.id}" data-lightbox-start="0">
               ${biz.is_featured ? `<span class="featured-badge">✓ ${escapeHtml(t('verified_badge'))}</span>` : ''}
             </div>
             <div class="biz-body">
@@ -407,6 +477,15 @@
 
     container.querySelectorAll('[data-view-biz]').forEach((btn) => {
       btn.addEventListener('click', () => openBusinessDetails(btn.getAttribute('data-view-biz')));
+    });
+
+    container.querySelectorAll('[data-card-lightbox]').forEach((img) => {
+      img.addEventListener('click', () => {
+        const bizId = Number(img.getAttribute('data-card-lightbox'));
+        const startIdx = Number(img.getAttribute('data-lightbox-start')) || 0;
+        const matched = businesses.find((b) => b.id === bizId);
+        if (matched) openImageLightbox(getBusinessGalleryItems(matched), startIdx);
+      });
     });
   }
 
@@ -525,11 +604,12 @@
             .join('')
         : `<p style="color:var(--muted);font-size:13.5px;">${escapeHtml(t('label_no_reviews'))}</p>`;
 
+      const galleryItems = getBusinessGalleryItems(biz);
       body.innerHTML = `
         <div class="gallery-row">
-          <img class="gallery-logo" src="${escapeHtml(biz.logo_url || '/assets/defaults/categories/shops-stores.svg')}" alt="Logo">
-          <img src="${escapeHtml(biz.photo1_url || '/assets/defaults/site/promo-1.svg')}" alt="Shop Photo 1">
-          <img src="${escapeHtml(biz.photo2_url || '/assets/defaults/site/promo-2.svg')}" alt="Shop Photo 2">
+          <img class="gallery-logo" src="${escapeHtml(galleryItems[0].url)}" alt="${escapeHtml(t('slot_logo'))}" data-detail-lightbox="0" tabindex="0" role="button" aria-label="${escapeHtml(t('slot_logo'))}">
+          <img src="${escapeHtml(galleryItems[1].url)}" alt="${escapeHtml(t('slot_photo1'))}" data-detail-lightbox="1" tabindex="0" role="button" aria-label="${escapeHtml(t('slot_photo1'))}">
+          <img src="${escapeHtml(galleryItems[2].url)}" alt="${escapeHtml(t('slot_photo2'))}" data-detail-lightbox="2" tabindex="0" role="button" aria-label="${escapeHtml(t('slot_photo2'))}">
         </div>
 
         <p style="font-size:15px;margin-top:0;">${escapeHtml(biz.description)}</p>
@@ -580,6 +660,17 @@
           </div>
         </form>
       `;
+
+      body.querySelectorAll('[data-detail-lightbox]').forEach((img) => {
+        const openAt = () => openImageLightbox(galleryItems, Number(img.getAttribute('data-detail-lightbox')) || 0);
+        img.addEventListener('click', openAt);
+        img.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openAt();
+          }
+        });
+      });
 
       document.getElementById('openReportFromDetailBtn').addEventListener('click', () => {
         document.getElementById('reportBusinessId').value = biz.id;
@@ -797,6 +888,35 @@
 
     document.querySelectorAll('[data-close-modal]').forEach((btn) => {
       btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close-modal')));
+    });
+
+    document.getElementById('lightboxCloseBtn')?.addEventListener('click', closeImageLightbox);
+    document.getElementById('lightboxPrevBtn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      stepImageLightbox(-1);
+    });
+    document.getElementById('lightboxNextBtn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      stepImageLightbox(1);
+    });
+    document.getElementById('imageLightbox')?.addEventListener('click', (e) => {
+      if (e.target.id === 'imageLightbox' || e.target.id === 'lightboxStage' || e.target.id === 'lightboxImgWrap') {
+        closeImageLightbox();
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      const box = document.getElementById('imageLightbox');
+      if (!box || !box.classList.contains('open')) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeImageLightbox();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stepImageLightbox(-1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stepImageLightbox(1);
+      }
     });
 
     const openReg = () => {

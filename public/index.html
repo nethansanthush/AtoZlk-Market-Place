@@ -547,6 +547,24 @@
     </div>
   </div>
 
+  <!-- Full-Screen Business Image Lightbox -->
+  <div class="lightbox-backdrop" id="imageLightbox" role="dialog" aria-modal="true" aria-labelledby="lightboxCaption">
+    <div class="lightbox-topbar">
+      <div class="lightbox-meta">
+        <span id="lightboxCaption" class="lightbox-caption"></span>
+        <span id="lightboxCounter" class="lightbox-counter"></span>
+      </div>
+      <button type="button" class="lightbox-close" id="lightboxCloseBtn" aria-label="Close">&times;</button>
+    </div>
+    <div class="lightbox-stage" id="lightboxStage">
+      <button type="button" class="lightbox-nav lightbox-prev" id="lightboxPrevBtn" aria-label="Previous image">&#10094;</button>
+      <div class="lightbox-img-wrap" id="lightboxImgWrap">
+        <img id="lightboxImg" src="" alt="">
+      </div>
+      <button type="button" class="lightbox-nav lightbox-next" id="lightboxNextBtn" aria-label="Next image">&#10095;</button>
+    </div>
+  </div>
+
   <script src="/assets/js/api.js"></script>
   <script src="/assets/js/i18n.js"></script>
   <script src="/assets/js/app.js"></script>
