@@ -488,7 +488,9 @@
 
   function syncSearchSectionsVisibility(resultCount = null) {
     const featuredSec = document.getElementById('featured');
+    const adsSec = document.getElementById('ads');
     if (featuredSec) featuredSec.style.display = state.isSearchActive ? 'none' : '';
+    if (adsSec) adsSec.style.display = state.isSearchActive ? 'none' : '';
     updateDirectoryHeader(resultCount);
   }
 
