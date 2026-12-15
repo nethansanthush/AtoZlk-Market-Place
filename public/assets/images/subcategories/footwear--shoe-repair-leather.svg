@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg-footwear--shoe-repair-leather" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f766e" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#131922"/>
+      <stop offset="100%" stop-color="#0b0e13"/>
+    </linearGradient>
+    <radialGradient id="glow-footwear--shoe-repair-leather" cx="50%" cy="45%" r="52%">
+      <stop offset="0%" stop-color="#0f766e" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#0f766e" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-footwear--shoe-repair-leather)"/>
+  <circle cx="200" cy="190" r="150" fill="url(#glow-footwear--shoe-repair-leather)"/>
+  
+    <g transform="translate(75,85)">
+      <path d="M35 30 L35 160 L155 160 Q175 160 175 138 Q165 105 110 100 L110 30 Z" fill="#92400e" stroke="#fef3c7" stroke-width="4"/>
+      <rect x="30" y="155" width="145" height="18" rx="4" fill="#1e293b"/>
+      <circle cx="195" cy="155" r="38" fill="#1e293b" stroke="#fbbf24" stroke-width="5"/>
+      <circle cx="195" cy="155" r="22" fill="#d97706"/>
+      <path d="M160 55 L215 110" stroke="#e2e8f0" stroke-width="10" stroke-linecap="round"/>
+      <rect x="195" y="42" width="44" height="24" rx="6" transform="rotate(45 215 54)" fill="#94a3b8"/>
+    </g>
+</svg>

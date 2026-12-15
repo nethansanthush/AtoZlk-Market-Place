@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg-footwear--casual-sports-shoes" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f766e" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#131922"/>
+      <stop offset="100%" stop-color="#0b0e13"/>
+    </linearGradient>
+    <radialGradient id="glow-footwear--casual-sports-shoes" cx="50%" cy="45%" r="52%">
+      <stop offset="0%" stop-color="#0f766e" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#0f766e" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-footwear--casual-sports-shoes)"/>
+  <circle cx="200" cy="190" r="150" fill="url(#glow-footwear--casual-sports-shoes)"/>
+  
+    <g transform="translate(65,115)">
+      <path d="M20 120 Q45 55 110 70 L165 38 Q195 25 220 55 L248 118 Q256 142 232 148 L35 148 Q12 148 20 120Z" fill="#e2e8f0" stroke="#0f172a" stroke-width="6"/>
+      <path d="M18 134 L250 134 Q256 150 234 154 L34 154 Q14 154 18 134Z" fill="#22c55e"/>
+      <path d="M95 72 L120 100 M120 62 L145 92 M145 52 L168 82" stroke="#0f766e" stroke-width="7" stroke-linecap="round"/>
+      <path d="M55 112 Q115 95 190 112" stroke="#16a34a" stroke-width="8" fill="none" stroke-linecap="round"/>
+    </g>
+</svg>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg-pets-animals--veterinary-clinics" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#6d28d9" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#131922"/>
+      <stop offset="100%" stop-color="#0b0e13"/>
+    </linearGradient>
+    <radialGradient id="glow-pets-animals--veterinary-clinics" cx="50%" cy="45%" r="52%">
+      <stop offset="0%" stop-color="#6d28d9" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#6d28d9" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-pets-animals--veterinary-clinics)"/>
+  <circle cx="200" cy="190" r="150" fill="url(#glow-pets-animals--veterinary-clinics)"/>
+  
+    <g transform="translate(75,75)">
+      <rect x="44" y="44" width="162" height="162" rx="28" fill="#4c1d95" stroke="#c4b5fd" stroke-width="5"/>
+      <rect x="112" y="76" width="26" height="98" rx="6" fill="#ffffff"/>
+      <rect x="76" y="112" width="98" height="26" rx="6" fill="#ffffff"/>
+      <circle cx="182" cy="182" r="26" fill="#22c55e" stroke="#fff" stroke-width="3"/>
+    </g>
+</svg>

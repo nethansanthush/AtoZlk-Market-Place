@@ -12,12 +12,23 @@ const {
   requireOwner,
   createRateLimiter
 } = require('../middleware/auth');
+const {
+  MAX_BUSINESS_CATEGORIES,
+  MAX_BUSINESS_SUBCATEGORIES,
+  parseIdList,
+  findIdentityClusterBusinessIds,
+  getBusinessesCategorySets,
+  validateOwnerCategorySelection,
+  saveBusinessCategories,
+  attachBusinessCategoryDetails
+} = require('../utils/businessCategories');
 
 const router = express.Router();
 const ownerImageUploader = createUploader('businesses');
 const loginLimiter = createRateLimiter({ windowMs: 15 * 60_000, max: 15, keyPrefix: 'owner_login' });
 
 function getOwnerAuthorizedBusinesses(db, req) {
+  let rows = [];
   if (req.ownerEmail && req.ownerEmail.startsWith('wa:')) {
     const waDigits = req.ownerEmail.slice(3);
     const authBiz = db
@@ -26,29 +37,69 @@ function getOwnerAuthorizedBusinesses(db, req) {
     if (!authBiz) return [];
     const all = db
       .prepare(`
-        SELECT id, business_name, owner_name, email, phone, whatsapp, status, rejection_reason,
-               logo_url, photo1_url, photo2_url, created_at
-        FROM businesses
-        WHERE whatsapp != ''
-        ORDER BY id DESC
+        SELECT b.id, b.business_name, b.owner_name, b.email, b.phone, b.whatsapp, b.status, b.rejection_reason,
+               b.category_id, b.subcategory_id,
+               c.name_en AS category_en, c.name_si AS category_si, c.name_ta AS category_ta,
+               sc.name_en AS subcategory_en, sc.name_si AS subcategory_si, sc.name_ta AS subcategory_ta,
+               b.logo_url, b.photo1_url, b.photo2_url, b.created_at
+        FROM businesses b
+        JOIN categories c ON c.id = b.category_id
+        LEFT JOIN subcategories sc ON sc.id = b.subcategory_id
+        WHERE b.whatsapp != ''
+        ORDER BY b.id DESC
       `)
       .all();
-    return all.filter(
+    rows = all.filter(
       (b) =>
         formatSriLankaWhatsApp(b.whatsapp) === waDigits &&
         (b.id === authBiz.id || b.email.toLowerCase() === authBiz.email.toLowerCase())
     );
+  } else {
+    rows = db
+      .prepare(`
+        SELECT b.id, b.business_name, b.owner_name, b.email, b.phone, b.whatsapp, b.status, b.rejection_reason,
+               b.category_id, b.subcategory_id,
+               c.name_en AS category_en, c.name_si AS category_si, c.name_ta AS category_ta,
+               sc.name_en AS subcategory_en, sc.name_si AS subcategory_si, sc.name_ta AS subcategory_ta,
+               b.logo_url, b.photo1_url, b.photo2_url, b.created_at
+        FROM businesses b
+        JOIN categories c ON c.id = b.category_id
+        LEFT JOIN subcategories sc ON sc.id = b.subcategory_id
+        WHERE LOWER(b.email) = ?
+        ORDER BY b.id DESC
+      `)
+      .all(req.ownerEmail);
   }
+  return attachBusinessCategoryDetails(db, rows);
+}
 
-  return db
-    .prepare(`
-      SELECT id, business_name, owner_name, email, phone, whatsapp, status, rejection_reason,
-             logo_url, photo1_url, photo2_url, created_at
-      FROM businesses
-      WHERE LOWER(email) = ?
-      ORDER BY id DESC
-    `)
-    .all(req.ownerEmail);
+function getOwnerIdentityLimits(db, businesses) {
+  const seed = businesses[0];
+  if (!seed) {
+    return {
+      maxCategories: MAX_BUSINESS_CATEGORIES,
+      maxSubcategories: MAX_BUSINESS_SUBCATEGORIES,
+      usedCategoryIds: [],
+      usedSubcategoryIds: [],
+      clusterBusinessIds: []
+    };
+  }
+  const clusterIds = findIdentityClusterBusinessIds(db, {
+    email: seed.email,
+    whatsapp: seed.whatsapp,
+    phone: seed.phone
+  });
+  for (const b of businesses) {
+    if (!clusterIds.includes(b.id)) clusterIds.push(b.id);
+  }
+  const sets = getBusinessesCategorySets(db, clusterIds);
+  return {
+    maxCategories: MAX_BUSINESS_CATEGORIES,
+    maxSubcategories: MAX_BUSINESS_SUBCATEGORIES,
+    usedCategoryIds: Array.from(sets.categoryIds),
+    usedSubcategoryIds: Array.from(sets.subcategoryIds),
+    clusterBusinessIds: clusterIds
+  };
 }
 
 function isBusinessOwnedBySession(db, business, req) {
@@ -160,11 +211,76 @@ router.get('/me', requireOwner, (req, res) => {
     ? `+${req.ownerEmail.slice(3)}`
     : req.ownerEmail;
 
+  const identityLimits = getOwnerIdentityLimits(db, businesses);
+
   res.json({
     ownerEmail: req.ownerEmail.startsWith('wa:') ? businesses[0]?.email || '' : req.ownerEmail,
     ownerDisplay,
     businesses,
-    imageRequests
+    imageRequests,
+    identityLimits
+  });
+});
+
+/**
+ * Business owners may manage categories/subcategories for their own business,
+ * strictly capped at MAX 3 main categories and MAX 3 subcategories across their
+ * unified Email / WhatsApp / Phone identity.
+ */
+router.put('/businesses/:id/categories', requireOwner, (req, res) => {
+  const db = getDb();
+  const businessId = Number(req.params.id);
+  const business = db
+    .prepare('SELECT id, business_name, email, whatsapp, phone, status, category_id, subcategory_id FROM businesses WHERE id = ?')
+    .get(businessId);
+
+  if (!isBusinessOwnedBySession(db, business, req)) {
+    return res.status(403).json({
+      error: 'OWNER_FORBIDDEN',
+      message: 'You do not have permission to update categories for this business.'
+    });
+  }
+
+  if (business.status === 'rejected' || business.status === 'suspended') {
+    return res.status(403).json({
+      error: 'BUSINESS_NOT_EDITABLE',
+      message: 'Categories cannot be updated for rejected or suspended businesses.'
+    });
+  }
+
+  const categoryIds = parseIdList(req.body?.category_id, req.body?.category_ids);
+  const subcategoryIds = parseIdList(req.body?.subcategory_id, req.body?.subcategory_ids);
+
+  const check = validateOwnerCategorySelection(db, {
+    categoryIds,
+    subcategoryIds,
+    email: business.email,
+    whatsapp: business.whatsapp,
+    phone: business.phone,
+    excludeBusinessId: businessId
+  });
+  if (!check.ok) {
+    return res.status(400).json({ error: check.error, message: check.message });
+  }
+
+  db.exec('BEGIN');
+  try {
+    saveBusinessCategories(db, businessId, categoryIds, subcategoryIds);
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+
+  const updatedBusinesses = getOwnerAuthorizedBusinesses(db, req);
+  const updated = updatedBusinesses.find((b) => b.id === businessId) || null;
+  const identityLimits = getOwnerIdentityLimits(db, updatedBusinesses);
+
+  res.json({
+    ok: true,
+    business: updated,
+    identityLimits,
+    message: 'Categories and subcategories updated successfully.'
   });
 });
 

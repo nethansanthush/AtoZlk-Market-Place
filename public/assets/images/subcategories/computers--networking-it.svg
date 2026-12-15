@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg-computers--networking-it" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1d4ed8" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#131922"/>
+      <stop offset="100%" stop-color="#0b0e13"/>
+    </linearGradient>
+    <radialGradient id="glow-computers--networking-it" cx="50%" cy="45%" r="52%">
+      <stop offset="0%" stop-color="#1d4ed8" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-computers--networking-it)"/>
+  <circle cx="200" cy="190" r="150" fill="url(#glow-computers--networking-it)"/>
+  
+    <g transform="translate(70,80)">
+      <rect x="30" y="148" width="200" height="58" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="4"/>
+      <line x1="72" y1="148" x2="72" y2="86" stroke="#e2e8f0" stroke-width="10" stroke-linecap="round"/>
+      <line x1="188" y1="148" x2="188" y2="86" stroke="#e2e8f0" stroke-width="10" stroke-linecap="round"/>
+      <path d="M96 74 Q130 44 164 74" stroke="#22c55e" stroke-width="8" fill="none" stroke-linecap="round"/>
+      <path d="M74 52 Q130 12 186 52" stroke="#38bdf8" stroke-width="8" fill="none" stroke-linecap="round"/>
+      <circle cx="66" cy="177" r="8" fill="#22c55e"/>
+      <circle cx="96" cy="177" r="8" fill="#38bdf8"/>
+    </g>
+</svg>

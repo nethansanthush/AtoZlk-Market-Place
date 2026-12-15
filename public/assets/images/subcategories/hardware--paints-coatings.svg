@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg-hardware--paints-coatings" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#334155" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#131922"/>
+      <stop offset="100%" stop-color="#0b0e13"/>
+    </linearGradient>
+    <radialGradient id="glow-hardware--paints-coatings" cx="50%" cy="45%" r="52%">
+      <stop offset="0%" stop-color="#334155" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#334155" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-hardware--paints-coatings)"/>
+  <circle cx="200" cy="190" r="150" fill="url(#glow-hardware--paints-coatings)"/>
+  
+    <g transform="translate(80,75)">
+      <rect x="35" y="108" width="136" height="122" rx="14" fill="#e2e8f0" stroke="#94a3b8" stroke-width="4"/>
+      <ellipse cx="103" cy="108" rx="68" ry="18" fill="#3b82f6" stroke="#ffffff" stroke-width="4"/>
+      <path d="M55 112 Q65 158 76 122 Q92 174 108 122 Q128 164 142 114" fill="#3b82f6"/>
+      <rect x="148" y="34" width="72" height="36" rx="8" fill="#f59e0b" stroke="#fff" stroke-width="4"/>
+      <path d="M220 52 L238 52 L238 92 L195 114 L195 144" fill="none" stroke="#cbd5e1" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+</svg>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg-industrial-services--welding-metal-fabrication" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#475569" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#131922"/>
+      <stop offset="100%" stop-color="#0b0e13"/>
+    </linearGradient>
+    <radialGradient id="glow-industrial-services--welding-metal-fabrication" cx="50%" cy="45%" r="52%">
+      <stop offset="0%" stop-color="#475569" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#475569" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-industrial-services--welding-metal-fabrication)"/>
+  <circle cx="200" cy="190" r="150" fill="url(#glow-industrial-services--welding-metal-fabrication)"/>
+  
+    <g transform="translate(75,75)">
+      <path d="M62 28 L188 28 L208 158 L125 224 L42 158 Z" fill="#334155" stroke="#94a3b8" stroke-width="5"/>
+      <rect x="74" y="76" width="102" height="44" rx="8" fill="#0f172a" stroke="#f59e0b" stroke-width="4"/>
+      <circle cx="195" cy="185" r="10" fill="#fde047"/>
+      <path d="M175 185 L220 172 M195 162 L212 208 M172 208 L225 196" stroke="#f59e0b" stroke-width="5" stroke-linecap="round"/>
+    </g>
+</svg>

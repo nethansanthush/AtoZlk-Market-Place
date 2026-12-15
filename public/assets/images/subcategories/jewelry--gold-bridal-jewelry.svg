@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg-jewelry--gold-bridal-jewelry" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#b45309" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#131922"/>
+      <stop offset="100%" stop-color="#0b0e13"/>
+    </linearGradient>
+    <radialGradient id="glow-jewelry--gold-bridal-jewelry" cx="50%" cy="45%" r="52%">
+      <stop offset="0%" stop-color="#b45309" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#b45309" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-jewelry--gold-bridal-jewelry)"/>
+  <circle cx="200" cy="190" r="150" fill="url(#glow-jewelry--gold-bridal-jewelry)"/>
+  
+    <g transform="translate(75,75)">
+      <circle cx="125" cy="142" r="68" fill="none" stroke="#fbbf24" stroke-width="18"/>
+      <polygon points="125,30 156,64 125,92 94,64" fill="#e0f2fe" stroke="#ffffff" stroke-width="4"/>
+      <polygon points="108,48 142,48 125,92" fill="#38bdf8"/>
+    </g>
+</svg>

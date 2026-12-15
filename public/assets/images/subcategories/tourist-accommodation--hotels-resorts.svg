@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg-tourist-accommodation--hotels-resorts" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0284c7" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#131922"/>
+      <stop offset="100%" stop-color="#0b0e13"/>
+    </linearGradient>
+    <radialGradient id="glow-tourist-accommodation--hotels-resorts" cx="50%" cy="45%" r="52%">
+      <stop offset="0%" stop-color="#0284c7" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-tourist-accommodation--hotels-resorts)"/>
+  <circle cx="200" cy="190" r="150" fill="url(#glow-tourist-accommodation--hotels-resorts)"/>
+  
+    <g transform="translate(75,70)">
+      <rect x="54" y="34" width="142" height="196" rx="12" fill="#0284c7" stroke="#bae6fd" stroke-width="4"/>
+      <rect x="78" y="62" width="28" height="28" rx="4" fill="#fde047"/>
+      <rect x="144" y="62" width="28" height="28" rx="4" fill="#fde047"/>
+      <rect x="78" y="108" width="28" height="28" rx="4" fill="#bae6fd"/>
+      <rect x="144" y="108" width="28" height="28" rx="4" fill="#fde047"/>
+      <rect x="104" y="166" width="42" height="64" rx="6" fill="#0f172a"/>
+    </g>
+</svg>

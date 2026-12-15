@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg-shops-stores--gift-toy-shops" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f766e" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#131922"/>
+      <stop offset="100%" stop-color="#0b0e13"/>
+    </linearGradient>
+    <radialGradient id="glow-shops-stores--gift-toy-shops" cx="50%" cy="45%" r="52%">
+      <stop offset="0%" stop-color="#0f766e" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#0f766e" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-shops-stores--gift-toy-shops)"/>
+  <circle cx="200" cy="190" r="150" fill="url(#glow-shops-stores--gift-toy-shops)"/>
+  
+    <g transform="translate(75,75)">
+      <rect x="44" y="96" width="162" height="122" rx="12" fill="#e11d48" stroke="#fecdd3" stroke-width="4"/>
+      <rect x="34" y="68" width="182" height="36" rx="8" fill="#be123c" stroke="#fecdd3" stroke-width="4"/>
+      <rect x="111" y="68" width="28" height="150" fill="#fbbf24"/>
+      <circle cx="96" cy="50" r="20" fill="none" stroke="#fbbf24" stroke-width="10"/>
+      <circle cx="154" cy="50" r="20" fill="none" stroke="#fbbf24" stroke-width="10"/>
+    </g>
+</svg>

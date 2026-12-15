@@ -23,7 +23,15 @@ function createApp() {
   app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
   app.use('/uploads', express.static(config.uploadsDir, { maxAge: '1d' }));
-  app.use(express.static(path.join(config.rootDir, 'public')));
+  app.use(
+    express.static(path.join(config.rootDir, 'public'), {
+      setHeaders(res, filePath) {
+        if (/\.(html|js|css)$/i.test(filePath)) {
+          res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+        }
+      }
+    })
+  );
 
   app.get('/api/health', (_req, res) => {
     res.status(200).json({ ok: true, status: 'healthy' });
@@ -35,6 +43,10 @@ function createApp() {
 
   app.get('/admin', (_req, res) => {
     res.sendFile(path.join(config.rootDir, 'public', 'admin.html'));
+  });
+
+  app.get(['/search-results', '/search-results/'], (_req, res) => {
+    res.sendFile(path.join(config.rootDir, 'public', 'index.html'));
   });
 
   app.use((err, _req, res, _next) => {

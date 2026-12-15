@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg-clothing-textiles--womens-wear" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#b45309" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#131922"/>
+      <stop offset="100%" stop-color="#0b0e13"/>
+    </linearGradient>
+    <radialGradient id="glow-clothing-textiles--womens-wear" cx="50%" cy="45%" r="52%">
+      <stop offset="0%" stop-color="#b45309" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#b45309" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-clothing-textiles--womens-wear)"/>
+  <circle cx="200" cy="190" r="150" fill="url(#glow-clothing-textiles--womens-wear)"/>
+  
+    <g transform="translate(95,70)">
+      <path d="M72 22 L138 22 L152 68 L138 115 L178 232 L32 232 L72 115 L58 68 Z" fill="#be185d" stroke="#fbcfe8" stroke-width="4"/>
+      <path d="M62 66 L148 168 L166 232 L118 232 L58 106 Z" fill="#f59e0b" opacity="0.88"/>
+      <line x1="36" y1="216" x2="174" y2="216" stroke="#fde68a" stroke-width="6"/>
+      <circle cx="105" cy="52" r="14" fill="none" stroke="#fde68a" stroke-width="4"/>
+    </g>
+</svg>

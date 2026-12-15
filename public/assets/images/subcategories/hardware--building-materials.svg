@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg-hardware--building-materials" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#334155" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#131922"/>
+      <stop offset="100%" stop-color="#0b0e13"/>
+    </linearGradient>
+    <radialGradient id="glow-hardware--building-materials" cx="50%" cy="45%" r="52%">
+      <stop offset="0%" stop-color="#334155" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#334155" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-hardware--building-materials)"/>
+  <circle cx="200" cy="190" r="150" fill="url(#glow-hardware--building-materials)"/>
+  
+    <g transform="translate(70,85)">
+      <rect x="20" y="150" width="84" height="44" rx="5" fill="#dc2626" stroke="#fca5a5" stroke-width="3"/>
+      <rect x="114" y="150" width="84" height="44" rx="5" fill="#b91c1c" stroke="#fca5a5" stroke-width="3"/>
+      <rect x="66" y="100" width="84" height="44" rx="5" fill="#ef4444" stroke="#fecaca" stroke-width="3"/>
+      <rect x="160" y="54" width="76" height="140" rx="10" fill="#64748b" stroke="#e2e8f0" stroke-width="4"/>
+      <text x="198" y="132" text-anchor="middle" fill="#ffffff" font-size="22" font-weight="800" font-family="sans-serif">50KG</text>
+    </g>
+</svg>

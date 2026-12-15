@@ -16,6 +16,7 @@
     heroMouseMoveHandler: null,
     heroMouseUpHandler: null,
     isSearchActive: false,
+    isSearchPage: false,
     filterMode: 'none',
     directoryRequestSeq: 0,
     resetAllFilters: null,
@@ -30,6 +31,12 @@
       sort: 'featured'
     },
     ownerData: null,
+    isAdmin: false,
+    editingSubcat: {
+      catId: null,
+      subId: null,
+      objectUrl: ''
+    },
     lightbox: {
       items: [],
       index: 0
@@ -132,6 +139,7 @@
     for (const row of selectEl._locRows) {
       const opt = document.createElement('option');
       opt.value = row.id;
+      opt.dataset.nameEn = row.name_en || '';
       opt.textContent = labelFn ? labelFn(row) : row.name_en;
       selectEl.appendChild(opt);
     }
@@ -174,7 +182,9 @@
       if (provEl) {
         provEl.innerHTML = `<option value="">${escapeHtml(t('select_province'))}</option>`;
         for (const prov of state.provinces) {
-          provEl.appendChild(new Option(localizedField(prov, 'name'), prov.id));
+          const opt = new Option(localizedField(prov, 'name'), prov.id);
+          opt.dataset.nameEn = prov.name_en || '';
+          provEl.appendChild(opt);
         }
         const hasMatch = currentVal && state.provinces.some((p) => String(p.id) === currentVal);
         provEl.value = hasMatch ? currentVal : '';
@@ -182,7 +192,9 @@
       if (mirrorEl) {
         mirrorEl.innerHTML = `<option value="">${escapeHtml(t('hdr_location_label'))} (${escapeHtml(t('hdr_location_sub'))})</option>`;
         for (const prov of state.provinces) {
-          mirrorEl.appendChild(new Option(localizedField(prov, 'name'), prov.id));
+          const opt = new Option(localizedField(prov, 'name'), prov.id);
+          opt.dataset.nameEn = prov.name_en || '';
+          mirrorEl.appendChild(opt);
         }
         mirrorEl.value = provEl?.value || '';
       }
@@ -223,6 +235,7 @@
 
     const setDistrict = async (val) => {
       const distVal = val ? String(val) : '';
+      if (distEl) distEl.value = distVal;
       resetSelectElement(dsEl, 'select_ds_division');
       resetSelectElement(townEl, 'select_town');
       emitSync();
@@ -237,6 +250,7 @@
 
     const setDsDivision = async (val) => {
       const dsVal = val ? String(val) : '';
+      if (dsEl) dsEl.value = dsVal;
       resetSelectElement(townEl, 'select_town');
       emitSync();
       if (!dsVal) return;
@@ -257,40 +271,355 @@
       emitSync();
     };
 
+    const setTown = (val) => {
+      const twVal = val ? String(val) : '';
+      if (townEl) {
+        const hasMatch = twVal && Array.from(townEl.options).some((o) => String(o.value) === twVal);
+        townEl.value = hasMatch ? twVal : '';
+      }
+      emitSync();
+    };
+
+    const matchOptionValue = (selectEl, rawVal, stripProvince = false) => {
+      if (!selectEl || !rawVal) return '';
+      const raw = String(rawVal).trim();
+      const needle = raw.toLowerCase();
+      const stripProv = (s) => String(s || '').trim().toLowerCase().replace(/\s+province$/, '');
+      for (const opt of selectEl.options) {
+        if (!opt.value) continue;
+        if (String(opt.value) === raw) return opt.value;
+        if ((opt.dataset.nameEn || '').trim().toLowerCase() === needle) return opt.value;
+        if (opt.textContent.trim().toLowerCase() === needle) return opt.value;
+        if (stripProvince && opt.dataset.nameEn && stripProv(opt.dataset.nameEn) === stripProv(needle)) {
+          return opt.value;
+        }
+      }
+      return '';
+    };
+
+    const restoreFromParams = async (params) => {
+      reset();
+      if (!params) return;
+      const provParam = params.get('provinceId') || params.get('province');
+      const matchedProv = matchOptionValue(provEl, provParam, true);
+      if (!matchedProv) return;
+      await setProvince(matchedProv);
+
+      const distParam = params.get('districtId') || params.get('district');
+      const matchedDist = matchOptionValue(distEl, distParam, false);
+      if (!matchedDist) return;
+      await setDistrict(matchedDist);
+
+      const dsParam = params.get('dsDivisionId') || params.get('dsDivision') || params.get('ds_division');
+      const matchedDs = matchOptionValue(dsEl, dsParam, false);
+      if (!matchedDs) return;
+      await setDsDivision(matchedDs);
+
+      const townParam = params.get('townId') || params.get('town');
+      const matchedTown = matchOptionValue(townEl, townParam, false);
+      if (matchedTown) setTown(matchedTown);
+    };
+
     provEl?.addEventListener('change', (e) => setProvince(e.target.value));
     distEl?.addEventListener('change', (e) => setDistrict(e.target.value));
     dsEl?.addEventListener('change', (e) => setDsDivision(e.target.value));
     townEl?.addEventListener('change', () => emitSync());
 
-    return { populateProvinces, refreshLanguage, setProvince, reset };
+    return { populateProvinces, refreshLanguage, setProvince, reset, restoreFromParams };
+  }
+
+  const MAX_BIZ_CATEGORIES = 3;
+  const MAX_BIZ_SUBCATEGORIES = 3;
+
+  function findSubcategoryById(subId) {
+    const sid = Number(subId);
+    for (const cat of state.categories) {
+      const found = (cat.subcategories || []).find((s) => Number(s.id) === sid);
+      if (found) return { cat, sub: found };
+    }
+    return { cat: null, sub: null };
+  }
+
+  function formatBizCategoriesText(biz) {
+    if (Array.isArray(biz.categories) && biz.categories.length > 0) {
+      return biz.categories.map((c) => localizedField(c, 'name')).join(', ');
+    }
+    return localizedField(biz, 'category');
+  }
+
+  function formatBizSubcategoriesText(biz) {
+    if (Array.isArray(biz.subcategories) && biz.subcategories.length > 0) {
+      return biz.subcategories.map((s) => localizedField(s, 'name')).join(', ');
+    }
+    return localizedField(biz, 'subcategory');
+  }
+
+  /**
+   * Shared controller for enforcing up to 3 main categories and 3 subcategories
+   * (used by Business Registration and Owner Portal, with optional cross-business counts).
+   */
+  function createCategoryLimitController({
+    catSelectEl,
+    addCatBtnEl,
+    catCounterEl,
+    catTagsEl,
+    catMsgEl,
+    subSelectEl,
+    addSubBtnEl,
+    subCounterEl,
+    subTagsEl,
+    subMsgEl,
+    initialCategoryIds = [],
+    initialSubcategoryIds = [],
+    externalUsedCatIds = [],
+    externalUsedSubIds = [],
+    onChangeSelection = null
+  }) {
+    let selectedCatIds = Array.from(new Set(initialCategoryIds.map(Number).filter(Boolean)));
+    let selectedSubIds = Array.from(new Set(initialSubcategoryIds.map(Number).filter(Boolean)));
+    const externalCats = externalUsedCatIds.map(Number).filter(Boolean);
+    const externalSubs = externalUsedSubIds.map(Number).filter(Boolean);
+    let catWarning = '';
+    let subWarning = '';
+
+    const getCombinedCatCount = () => new Set([...externalCats, ...selectedCatIds]).size;
+    const getCombinedSubCount = () => new Set([...externalSubs, ...selectedSubIds]).size;
+
+    const render = () => {
+      const catCount = getCombinedCatCount();
+      const subCount = getCombinedSubCount();
+      const catAtLimit = catCount >= MAX_BIZ_CATEGORIES;
+      const subAtLimit = subCount >= MAX_BIZ_SUBCATEGORIES;
+
+      if (catCounterEl) {
+        catCounterEl.textContent = `${t('categories_limit_label')}: ${catCount} / ${MAX_BIZ_CATEGORIES}`;
+        catCounterEl.classList.toggle('at-limit', catAtLimit);
+      }
+      if (subCounterEl) {
+        subCounterEl.textContent = `${t('subcategories_limit_label')}: ${subCount} / ${MAX_BIZ_SUBCATEGORIES}`;
+        subCounterEl.classList.toggle('at-limit', subAtLimit);
+      }
+
+      if (catSelectEl) {
+        catSelectEl.innerHTML = `<option value="">${escapeHtml(t('filter_all_categories'))}</option>`;
+        for (const cat of state.categories) {
+          const opt = new Option(localizedField(cat, 'name'), cat.id);
+          if (selectedCatIds.includes(Number(cat.id))) opt.disabled = true;
+          catSelectEl.appendChild(opt);
+        }
+        catSelectEl.value = '';
+        catSelectEl.disabled = catAtLimit;
+      }
+      if (addCatBtnEl) {
+        addCatBtnEl.disabled = catAtLimit;
+      }
+
+      if (catMsgEl) {
+        const msg = catWarning || (catAtLimit ? t('max_categories_msg') : '');
+        catMsgEl.textContent = msg;
+        catMsgEl.hidden = !msg;
+      }
+
+      if (catTagsEl) {
+        catTagsEl.innerHTML = selectedCatIds
+          .map((cid) => {
+            const cat = state.categories.find((c) => Number(c.id) === cid);
+            if (!cat) return '';
+            const label = localizedField(cat, 'name');
+            return `<span class="selected-tag-chip" data-cat-chip="${cid}"><span>${escapeHtml(label)}</span><button type="button" class="selected-tag-remove" data-remove-cat="${cid}" aria-label="Remove ${escapeHtml(label)}">&times;</button></span>`;
+          })
+          .join('');
+        catTagsEl.querySelectorAll('[data-remove-cat]').forEach((btn) => {
+          btn.addEventListener('click', () => removeCategory(Number(btn.getAttribute('data-remove-cat'))));
+        });
+      }
+
+      if (subSelectEl) {
+        subSelectEl.innerHTML = `<option value="">${escapeHtml(t('filter_all_subcategories'))}</option>`;
+        let availableCount = 0;
+        for (const cid of selectedCatIds) {
+          const cat = state.categories.find((c) => Number(c.id) === cid);
+          if (!cat || !cat.subcategories?.length) continue;
+          const group = document.createElement('optgroup');
+          group.label = localizedField(cat, 'name');
+          for (const sub of cat.subcategories) {
+            const opt = new Option(localizedField(sub, 'name'), sub.id);
+            if (selectedSubIds.includes(Number(sub.id))) {
+              opt.disabled = true;
+            } else {
+              availableCount += 1;
+            }
+            group.appendChild(opt);
+          }
+          subSelectEl.appendChild(group);
+        }
+        subSelectEl.value = '';
+        const subDisabled = selectedCatIds.length === 0 || availableCount === 0 || subAtLimit;
+        subSelectEl.disabled = subDisabled;
+        if (addSubBtnEl) addSubBtnEl.disabled = subDisabled;
+      }
+
+      if (subMsgEl) {
+        const msg = subWarning || (subAtLimit ? t('max_subcategories_msg') : '');
+        subMsgEl.textContent = msg;
+        subMsgEl.hidden = !msg;
+      }
+
+      if (subTagsEl) {
+        subTagsEl.innerHTML = selectedSubIds
+          .map((sid) => {
+            const { cat, sub } = findSubcategoryById(sid);
+            if (!sub) return '';
+            const subLabel = localizedField(sub, 'name');
+            const catLabel = cat ? localizedField(cat, 'name') : '';
+            return `<span class="selected-tag-chip" data-sub-chip="${sid}"><span>${escapeHtml(subLabel)}${catLabel ? ` <small>(${escapeHtml(catLabel)})</small>` : ''}</span><button type="button" class="selected-tag-remove" data-remove-sub="${sid}" aria-label="Remove ${escapeHtml(subLabel)}">&times;</button></span>`;
+          })
+          .join('');
+        subTagsEl.querySelectorAll('[data-remove-sub]').forEach((btn) => {
+          btn.addEventListener('click', () => removeSubcategory(Number(btn.getAttribute('data-remove-sub'))));
+        });
+      }
+    };
+
+    const addCategory = (rawId) => {
+      const cid = Number(rawId);
+      if (!cid) return false;
+      if (selectedCatIds.includes(cid)) {
+        if (catSelectEl) catSelectEl.value = '';
+        return false;
+      }
+      if (!new Set([...externalCats, ...selectedCatIds]).has(cid) && getCombinedCatCount() >= MAX_BIZ_CATEGORIES) {
+        catWarning = t('max_categories_msg');
+        render();
+        return false;
+      }
+      selectedCatIds.push(cid);
+      catWarning = '';
+      render();
+      onChangeSelection?.({ categoryIds: [...selectedCatIds], subcategoryIds: [...selectedSubIds] });
+      return true;
+    };
+
+    const removeCategory = (cid) => {
+      selectedCatIds = selectedCatIds.filter((id) => id !== Number(cid));
+      selectedSubIds = selectedSubIds.filter((sid) => {
+        const { cat } = findSubcategoryById(sid);
+        return cat && selectedCatIds.includes(Number(cat.id));
+      });
+      catWarning = '';
+      subWarning = '';
+      render();
+      onChangeSelection?.({ categoryIds: [...selectedCatIds], subcategoryIds: [...selectedSubIds] });
+    };
+
+    const addSubcategory = (rawId) => {
+      const sid = Number(rawId);
+      if (!sid) return false;
+      if (selectedSubIds.includes(sid)) {
+        if (subSelectEl) subSelectEl.value = '';
+        return false;
+      }
+      const { cat } = findSubcategoryById(sid);
+      if (!cat || !selectedCatIds.includes(Number(cat.id))) {
+        return false;
+      }
+      if (!new Set([...externalSubs, ...selectedSubIds]).has(sid) && getCombinedSubCount() >= MAX_BIZ_SUBCATEGORIES) {
+        subWarning = t('max_subcategories_msg');
+        render();
+        return false;
+      }
+      selectedSubIds.push(sid);
+      subWarning = '';
+      render();
+      onChangeSelection?.({ categoryIds: [...selectedCatIds], subcategoryIds: [...selectedSubIds] });
+      return true;
+    };
+
+    const removeSubcategory = (sid) => {
+      selectedSubIds = selectedSubIds.filter((id) => id !== Number(sid));
+      subWarning = '';
+      render();
+      onChangeSelection?.({ categoryIds: [...selectedCatIds], subcategoryIds: [...selectedSubIds] });
+    };
+
+    catSelectEl?.addEventListener('change', (e) => {
+      if (e.target.value) addCategory(e.target.value);
+    });
+    addCatBtnEl?.addEventListener('click', () => {
+      if (getCombinedCatCount() >= MAX_BIZ_CATEGORIES) {
+        catWarning = t('max_categories_msg');
+        render();
+        return;
+      }
+      if (catSelectEl?.value) addCategory(catSelectEl.value);
+    });
+
+    subSelectEl?.addEventListener('change', (e) => {
+      if (e.target.value) addSubcategory(e.target.value);
+    });
+    addSubBtnEl?.addEventListener('click', () => {
+      if (getCombinedSubCount() >= MAX_BIZ_SUBCATEGORIES) {
+        subWarning = t('max_subcategories_msg');
+        render();
+        return;
+      }
+      if (subSelectEl?.value) addSubcategory(subSelectEl.value);
+    });
+
+    render();
+
+    return {
+      getCategoryIds: () => [...selectedCatIds],
+      getSubcategoryIds: () => [...selectedSubIds],
+      reset: () => {
+        selectedCatIds = [];
+        selectedSubIds = [];
+        catWarning = '';
+        subWarning = '';
+        render();
+      },
+      refresh: render
+    };
   }
 
   let filterLocationChain = null;
   let regLocationChain = null;
+  let regCatController = null;
 
   function populateCategoryDropdowns() {
     const filterCat = document.getElementById('filterCategory');
-    const regCat = document.getElementById('regCategory');
     const hdrCat = document.getElementById('hdrCategoryQuick');
     const currentFilterCat = state.filters.categoryId;
-    const currentRegCat = regCat.value;
 
     filterCat.innerHTML = `<option value="">${escapeHtml(t('filter_all_categories'))}</option>`;
-    regCat.innerHTML = `<option value="">${escapeHtml(t('filter_all_categories'))}</option>`;
     if (hdrCat) hdrCat.innerHTML = `<option value="">${escapeHtml(t('filter_all_categories'))}</option>`;
 
     for (const cat of state.categories) {
       const label = localizedField(cat, 'name');
       filterCat.appendChild(new Option(label, cat.id));
-      regCat.appendChild(new Option(label, cat.id));
       if (hdrCat) hdrCat.appendChild(new Option(label, cat.id));
     }
 
     filterCat.value = currentFilterCat || '';
     if (hdrCat) hdrCat.value = currentFilterCat || '';
-    regCat.value = currentRegCat || '';
     syncSubcategoryDropdown('filterCategory', 'filterSubcategory', state.filters.subcategoryId);
-    syncSubcategoryDropdown('regCategory', 'regSubcategory', document.getElementById('regSubcategory')?.value || '');
+
+    if (regCatController) {
+      regCatController.refresh();
+    } else {
+      regCatController = createCategoryLimitController({
+        catSelectEl: document.getElementById('regCategory'),
+        addCatBtnEl: document.getElementById('regAddCategoryBtn'),
+        catCounterEl: document.getElementById('regCatCounter'),
+        catTagsEl: document.getElementById('regSelectedCategories'),
+        catMsgEl: document.getElementById('regCatLimitMsg'),
+        subSelectEl: document.getElementById('regSubcategory'),
+        addSubBtnEl: document.getElementById('regAddSubcategoryBtn'),
+        subCounterEl: document.getElementById('regSubcatCounter'),
+        subTagsEl: document.getElementById('regSelectedSubcategories'),
+        subMsgEl: document.getElementById('regSubcatLimitMsg')
+      });
+    }
   }
 
   function syncSubcategoryDropdown(catSelectId, subSelectId, preserveVal = '') {
@@ -353,7 +682,13 @@
             .map(
               (h) => `
             <div class="hero-carousel-slide">
-              ${h.image_url ? `<img src="${escapeHtml(h.image_url)}" alt="${escapeHtml(localizedField(h, 'title') || 'AtoZlk Market Place')}" draggable="false">` : ''}
+              ${
+                h.image_url
+                  ? `<img class="hero-slide-bg" src="${escapeHtml(h.image_url)}" alt="" aria-hidden="true" draggable="false">
+                     <div class="hero-slide-scrim" aria-hidden="true"></div>
+                     <img class="hero-slide-fg" src="${escapeHtml(h.image_url)}" alt="${escapeHtml(localizedField(h, 'title') || 'AtoZlk Market Place')}" draggable="false">`
+                  : ''
+              }
             </div>
           `
             )
@@ -380,7 +715,9 @@
 
     let isHovered = false;
     let isDragging = false;
-    let dragMode = '';
+    let activePointerId = null;
+    let horizontalLock = false;
+    let verticalAbort = false;
     let startX = 0;
     let startY = 0;
     let dragDeltaX = 0;
@@ -446,88 +783,84 @@
       isHovered = false;
     });
 
-    // Mouse drag support
-    carouselEl.addEventListener('mousedown', (e) => {
-      if (e.button !== 0) return;
-      if (e.target.closest('.hero-carousel-btn, .hero-carousel-dot')) return;
-      isDragging = true;
-      dragMode = 'mouse';
-      startX = e.clientX;
-      dragDeltaX = 0;
-      trackEl.classList.add('is-dragging');
-    });
+    // Prevent native browser image drag
+    carouselEl.addEventListener('dragstart', (e) => e.preventDefault());
 
-    state.heroMouseMoveHandler = (e) => {
-      if (!isDragging || dragMode !== 'mouse') return;
-      dragDeltaX = e.clientX - startX;
-      applySlidePosition(dragDeltaX);
-    };
-    window.addEventListener('mousemove', state.heroMouseMoveHandler);
-
-    state.heroMouseUpHandler = () => {
-      if (!isDragging || dragMode !== 'mouse') return;
+    // Unified Pointer Events for mouse drag and touch swipe
+    const finishPointerDrag = (e) => {
+      if (!isDragging || (activePointerId !== null && e.pointerId !== activePointerId)) return;
       isDragging = false;
-      dragMode = '';
+      activePointerId = null;
       trackEl.classList.remove('is-dragging');
-      const threshold = Math.min(50, (carouselEl.clientWidth || 400) * 0.14);
-      if (dragDeltaX <= -threshold) {
+      if (carouselEl.hasPointerCapture?.(e.pointerId)) {
+        try {
+          carouselEl.releasePointerCapture(e.pointerId);
+        } catch {
+          /* ignore */
+        }
+      }
+      const threshold = Math.max(45, Math.min(60, (carouselEl.clientWidth || 360) * 0.14));
+      if (!verticalAbort && dragDeltaX <= -threshold) {
         goToSlide(state.selectedHeroIdx + 1, true);
-      } else if (dragDeltaX >= threshold) {
+      } else if (!verticalAbort && dragDeltaX >= threshold) {
         goToSlide(state.selectedHeroIdx - 1, true);
       } else {
         applySlidePosition(0);
+        if (horizontalLock) startAutoSlide();
       }
+      horizontalLock = false;
+      verticalAbort = false;
       dragDeltaX = 0;
     };
-    window.addEventListener('mouseup', state.heroMouseUpHandler);
 
-    // Touch swipe support
-    carouselEl.addEventListener(
-      'touchstart',
-      (e) => {
-        if (!e.touches || e.touches.length !== 1) return;
-        if (e.target.closest('.hero-carousel-btn, .hero-carousel-dot')) return;
-        isDragging = true;
-        dragMode = 'touch';
-        startX = e.touches[0].clientX;
-        startY = e.touches[0].clientY;
-        dragDeltaX = 0;
-        trackEl.classList.add('is-dragging');
-      },
-      { passive: true }
-    );
+    carouselEl.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (e.target.closest('.hero-carousel-btn, .hero-carousel-dot')) return;
+      isDragging = true;
+      activePointerId = e.pointerId;
+      horizontalLock = e.pointerType === 'mouse';
+      verticalAbort = false;
+      startX = e.clientX;
+      startY = e.clientY;
+      dragDeltaX = 0;
+      trackEl.classList.add('is-dragging');
+      carouselEl.setPointerCapture?.(e.pointerId);
+    });
 
+    carouselEl.addEventListener('pointermove', (e) => {
+      if (!isDragging || e.pointerId !== activePointerId || verticalAbort) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (!horizontalLock) {
+        if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 10) {
+          verticalAbort = true;
+          trackEl.classList.remove('is-dragging');
+          applySlidePosition(0);
+          return;
+        }
+        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 8) {
+          horizontalLock = true;
+        } else {
+          return;
+        }
+      }
+      dragDeltaX = dx;
+      applySlidePosition(dragDeltaX);
+    });
+
+    carouselEl.addEventListener('pointerup', finishPointerDrag);
+    carouselEl.addEventListener('pointercancel', finishPointerDrag);
+
+    // Prevent vertical page scroll on touchscreens while actively swiping horizontally
     carouselEl.addEventListener(
       'touchmove',
       (e) => {
-        if (!isDragging || dragMode !== 'touch' || !e.touches || !e.touches.length) return;
-        const dx = e.touches[0].clientX - startX;
-        const dy = e.touches[0].clientY - startY;
-        if (Math.abs(dy) > Math.abs(dx) && Math.abs(dx) < 12) return;
-        dragDeltaX = dx;
-        applySlidePosition(dragDeltaX);
+        if (isDragging && horizontalLock && e.cancelable) {
+          e.preventDefault();
+        }
       },
-      { passive: true }
+      { passive: false }
     );
-
-    const endTouchDrag = () => {
-      if (!isDragging || dragMode !== 'touch') return;
-      isDragging = false;
-      dragMode = '';
-      trackEl.classList.remove('is-dragging');
-      const threshold = Math.min(45, (carouselEl.clientWidth || 320) * 0.14);
-      if (dragDeltaX <= -threshold) {
-        goToSlide(state.selectedHeroIdx + 1, true);
-      } else if (dragDeltaX >= threshold) {
-        goToSlide(state.selectedHeroIdx - 1, true);
-      } else {
-        applySlidePosition(0);
-      }
-      dragDeltaX = 0;
-    };
-
-    carouselEl.addEventListener('touchend', endTouchDrag, { passive: true });
-    carouselEl.addEventListener('touchcancel', endTouchDrag, { passive: true });
 
     // Keyboard Left / Right arrow support (when lightbox/modals/inputs are inactive)
     state.heroKeyHandler = (e) => {
@@ -547,28 +880,51 @@
     startAutoSlide();
   }
 
+  function getSubcategoryImageUrl(cat, sub) {
+    const raw = sub?.image_url || '';
+    if (raw && !raw.startsWith('/assets/defaults/subcategories/')) {
+      return raw;
+    }
+    if (cat?.slug && sub?.slug) {
+      return `/assets/images/subcategories/${cat.slug}--${sub.slug}.svg`;
+    }
+    return raw || cat?.image_url || '/assets/defaults/categories/shops-stores.svg';
+  }
+
   function renderCategories() {
     const grid = document.getElementById('categoriesGrid');
     grid.innerHTML = state.categories
       .map((cat) => {
         const activeCat = String(state.filters.categoryId) === String(cat.id);
         const catName = localizedField(cat, 'name');
-        const subPills = (cat.subcategories || [])
+        const subTiles = (cat.subcategories || [])
+          .slice(0, 4)
           .map((sub) => {
             const activeSub = String(state.filters.subcategoryId) === String(sub.id);
-            return `<button type="button" class="subcat-pill ${activeSub ? 'active' : ''}" data-cat="${cat.id}" data-sub="${sub.id}">${escapeHtml(localizedField(sub, 'name'))}</button>`;
+            const subName = localizedField(sub, 'name');
+            const subImg = getSubcategoryImageUrl(cat, sub);
+            return `
+              <div class="subcat-tile ${activeSub ? 'active' : ''}" role="button" tabindex="0" data-cat="${cat.id}" data-sub="${sub.id}" aria-pressed="${activeSub ? 'true' : 'false'}">
+                <img class="subcat-thumb" src="${escapeHtml(subImg)}" alt="${escapeHtml(subName)}">
+                <span class="subcat-tile-title">${escapeHtml(subName)}</span>
+                ${state.isAdmin ? `<button type="button" class="subcat-edit-btn" data-edit-cat="${cat.id}" data-edit-sub="${sub.id}" title="Edit subcategory image" aria-label="Edit image for ${escapeHtml(subName)}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></button>` : ''}
+              </div>
+            `;
           })
           .join('');
         return `
           <div class="category-card ${activeCat ? 'active' : ''}" data-select-cat="${cat.id}" role="button" tabindex="0" aria-pressed="${activeCat ? 'true' : 'false'}">
-            ${cat.image_url ? `<img class="category-thumb" src="${escapeHtml(cat.image_url)}" alt="${escapeHtml(catName)}">` : `<div class="category-thumb" style="display:grid;place-items:center;font-weight:800;color:var(--primary);">${escapeHtml(catName)}</div>`}
-            <div class="category-body">
+            <div class="category-head">
               <div class="category-title-row">
                 <span class="category-title">${escapeHtml(catName)}</span>
-                <span class="count-pill">${cat.business_count || 0}</span>
               </div>
-              <div class="subcat-pills">${subPills}</div>
+              <span class="count-pill">${cat.business_count || 0}</span>
             </div>
+            <div class="subcat-grid">${subTiles}</div>
+            <button type="button" class="category-view-all" data-view-all-cat="${cat.id}">
+              <span>${escapeHtml(t('cat_view_all'))} ${escapeHtml(catName)}</span>
+              <span class="view-all-arrow" aria-hidden="true">→</span>
+            </button>
           </div>
         `;
       })
@@ -586,15 +942,129 @@
       });
     });
 
-    grid.querySelectorAll('.subcat-pill').forEach((btn) => {
+    grid.querySelectorAll('.subcat-tile').forEach((tile) => {
+      tile.addEventListener('click', (e) => {
+        if (e.target.closest('.subcat-edit-btn')) return;
+        e.stopPropagation();
+        selectCategoryFilter(tile.getAttribute('data-cat'), tile.getAttribute('data-sub'));
+      });
+      tile.addEventListener('keydown', (e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && e.target === tile) {
+          e.preventDefault();
+          e.stopPropagation();
+          selectCategoryFilter(tile.getAttribute('data-cat'), tile.getAttribute('data-sub'));
+        }
+      });
+    });
+
+    grid.querySelectorAll('.subcat-edit-btn').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        selectCategoryFilter(btn.getAttribute('data-cat'), btn.getAttribute('data-sub'));
+        openSubcategoryImageModal(btn.getAttribute('data-edit-cat'), btn.getAttribute('data-edit-sub'));
+      });
+    });
+
+    grid.querySelectorAll('.category-view-all').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selectCategoryFilter(btn.getAttribute('data-view-all-cat'), '');
       });
     });
   }
 
-  function selectCategoryFilter(catId, subId) {
+  function isSearchResultsPath() {
+    return window.location.pathname.replace(/\/+$/, '') === '/search-results';
+  }
+
+  function getSelectedOptionCanonicalLabel(selectEl) {
+    if (!selectEl || !selectEl.value) return '';
+    const opt = selectEl.options[selectEl.selectedIndex];
+    if (!opt) return '';
+    return (opt.dataset.nameEn || opt.textContent || '').trim();
+  }
+
+  function buildSearchResultsUrl() {
+    const params = new URLSearchParams();
+    const cat = state.categories.find((c) => String(c.id) === String(state.filters.categoryId));
+    const sub = cat?.subcategories?.find((s) => String(s.id) === String(state.filters.subcategoryId));
+
+    if (cat) params.set('category', cat.name_en);
+    else if (state.filters.categoryId) params.set('categoryId', state.filters.categoryId);
+
+    if (sub) params.set('subcategory', sub.name_en);
+    else if (state.filters.subcategoryId) params.set('subcategoryId', state.filters.subcategoryId);
+
+    if (state.filters.q && state.filters.q.trim()) {
+      params.set('q', state.filters.q.trim());
+    }
+
+    const locParams = [
+      ['province', 'filterProvince', state.filters.provinceId],
+      ['district', 'filterDistrict', state.filters.districtId],
+      ['dsDivision', 'filterDsDivision', state.filters.dsDivisionId],
+      ['town', 'filterTown', state.filters.townId]
+    ];
+    for (const [paramKey, selectId, idVal] of locParams) {
+      if (!idVal) continue;
+      const canonical = getSelectedOptionCanonicalLabel(document.getElementById(selectId));
+      if (canonical) params.set(paramKey, canonical);
+      else params.set(`${paramKey}Id`, idVal);
+    }
+
+    if (state.filters.sort && state.filters.sort !== 'featured') {
+      params.set('sort', state.filters.sort);
+    }
+
+    const qs = params.toString();
+    return qs ? `/search-results?${qs}` : '/search-results';
+  }
+
+  function syncSearchResultsUrl({ replace = false } = {}) {
+    const nextUrl = buildSearchResultsUrl();
+    const currentUrl = `${window.location.pathname}${window.location.search}`;
+    if (nextUrl === currentUrl) return;
+    if (replace) {
+      window.history.replaceState({ view: 'search-results' }, '', nextUrl);
+    } else {
+      window.history.pushState({ view: 'search-results' }, '', nextUrl);
+    }
+  }
+
+  function findCategoryMatch(paramVal) {
+    if (!paramVal) return null;
+    const raw = String(paramVal).trim();
+    const needle = raw.toLowerCase();
+    return (
+      state.categories.find((c) => String(c.id) === raw) ||
+      state.categories.find(
+        (c) =>
+          (c.slug || '').toLowerCase() === needle ||
+          (c.name_en || '').trim().toLowerCase() === needle ||
+          (c.name_si || '').trim().toLowerCase() === needle ||
+          (c.name_ta || '').trim().toLowerCase() === needle
+      ) ||
+      null
+    );
+  }
+
+  function findSubcategoryMatch(cat, paramVal) {
+    if (!cat || !paramVal || !cat.subcategories?.length) return null;
+    const raw = String(paramVal).trim();
+    const needle = raw.toLowerCase();
+    return (
+      cat.subcategories.find((s) => String(s.id) === raw) ||
+      cat.subcategories.find(
+        (s) =>
+          (s.slug || '').toLowerCase() === needle ||
+          (s.name_en || '').trim().toLowerCase() === needle ||
+          (s.name_si || '').trim().toLowerCase() === needle ||
+          (s.name_ta || '').trim().toLowerCase() === needle
+      ) ||
+      null
+    );
+  }
+
+  async function selectCategoryFilter(catId, subId, { pushHistory = true } = {}) {
     const keywordEl = document.getElementById('filterKeyword');
     const hdrSearchEl = document.getElementById('hdrSearchInput');
     const sortEl = document.getElementById('filterSort');
@@ -606,6 +1076,7 @@
       state.filters.sort = sortEl.value;
     }
     state.filterMode = 'category';
+    state.isSearchPage = true;
     state.filters.categoryId = catId ? String(catId) : '';
     state.filters.subcategoryId = subId ? String(subId) : '';
     document.getElementById('filterCategory').value = state.filters.categoryId;
@@ -613,8 +1084,9 @@
     if (hdrCat) hdrCat.value = state.filters.categoryId;
     syncSubcategoryDropdown('filterCategory', 'filterSubcategory', state.filters.subcategoryId);
     renderCategories();
-    loadDirectoryBusinesses();
-    document.getElementById('directory')?.scrollIntoView({ behavior: 'smooth' });
+    if (pushHistory) syncSearchResultsUrl();
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    await loadDirectoryBusinesses();
   }
 
   function hasActiveSearchFilter() {
@@ -661,20 +1133,31 @@
 
   function updateDirectoryHeader(resultCount = null) {
     const directorySec = document.getElementById('directory');
+    const topbarEl = document.getElementById('searchResultsTopbar');
     const badgeEl = document.getElementById('directoryResultsBadge');
     const headingEl = document.getElementById('directoryHeading');
     const subheadingEl = document.getElementById('directorySubheading');
+    const summaryEl = document.getElementById('directoryFilterSummary');
+    const resultsSortEl = document.getElementById('resultsSortSelect');
     const clearBtn = document.getElementById('clearFiltersQuickBtn');
+    const isResultsView = state.isSearchPage || state.isSearchActive;
+
     if (clearBtn) clearBtn.textContent = t('btn_clear_filters');
-    if (directorySec) directorySec.classList.toggle('search-results-active', state.isSearchActive);
+    if (resultsSortEl) resultsSortEl.value = state.filters.sort || 'featured';
+    if (topbarEl) topbarEl.hidden = !isResultsView;
+    if (directorySec) directorySec.classList.toggle('search-results-active', isResultsView);
     if (badgeEl) {
-      badgeEl.hidden = !state.isSearchActive;
+      badgeEl.hidden = !isResultsView;
       badgeEl.textContent = t('search_results_badge');
     }
 
-    if (!state.isSearchActive) {
-      if (headingEl) headingEl.textContent = t('section_directory');
-      if (subheadingEl) subheadingEl.textContent = t('section_directory_sub');
+    if (!isResultsView) {
+      if (headingEl) headingEl.textContent = t('filtered_results_title');
+      if (subheadingEl) subheadingEl.textContent = '';
+      if (summaryEl) {
+        summaryEl.hidden = true;
+        summaryEl.innerHTML = '';
+      }
       return;
     }
 
@@ -698,26 +1181,69 @@
       if (state.filters.q && state.filters.q.trim()) parts.push(`"${state.filters.q.trim()}"`);
       if (typeof resultCount === 'number') {
         parts.push(`${resultCount} ${t(resultCount === 1 ? 'filtered_count_single' : 'filtered_count_plural')}`);
+      } else if (!hasActiveSearchFilter()) {
+        parts.push(t('search_no_active_filters'));
       }
       subheadingEl.textContent = parts.length ? parts.join(' • ') : t('section_directory_sub');
+    }
+
+    if (summaryEl) {
+      const items = [];
+      if (catName) items.push({ label: t('search_label_category'), value: catName });
+      if (subName) items.push({ label: t('search_label_subcategory'), value: subName });
+      if (state.filters.q && state.filters.q.trim()) {
+        items.push({ label: t('search_label_keyword'), value: state.filters.q.trim() });
+      }
+      const locSelects = [
+        ['search_label_province', 'filterProvince'],
+        ['search_label_district', 'filterDistrict'],
+        ['search_label_ds_division', 'filterDsDivision'],
+        ['search_label_town', 'filterTown']
+      ];
+      for (const [labelKey, selId] of locSelects) {
+        const el = document.getElementById(selId);
+        if (el && el.value) {
+          const valText = el.options[el.selectedIndex]?.textContent?.trim();
+          if (valText) items.push({ label: t(labelKey), value: valText });
+        }
+      }
+      if (items.length > 0) {
+        summaryEl.hidden = false;
+        summaryEl.innerHTML = `<span class="search-active-prefix">${escapeHtml(t('search_showing_matching'))}</span>${items
+          .map(
+            (item) =>
+              `<span class="search-filter-pill"><strong>${escapeHtml(item.label)}:</strong> ${escapeHtml(item.value)}</span>`
+          )
+          .join('')}`;
+      } else {
+        summaryEl.hidden = true;
+        summaryEl.innerHTML = '';
+      }
     }
   }
 
   function syncSearchSectionsVisibility(resultCount = null) {
-    if (!state.isSearchActive) state.filterMode = 'none';
-    const categoriesSec = document.getElementById('categories');
-    const featuredSec = document.getElementById('featured');
-    const adsSec = document.getElementById('ads');
-    if (categoriesSec) {
-      categoriesSec.style.display = state.isSearchActive && state.filterMode === 'search' ? 'none' : '';
+    if (!state.isSearchActive && !state.isSearchPage) state.filterMode = 'none';
+    const isResultsView = state.isSearchPage || state.isSearchActive;
+    document.body.classList.toggle('search-results-view', isResultsView);
+
+    const homeSelectors = ['.hero-section', '#categories', '#benefits', '#ads', '#register-promo', '#about', '#contact'];
+    homeSelectors.forEach((sel) => {
+      const el = document.querySelector(sel);
+      if (el) el.style.display = isResultsView ? 'none' : '';
+    });
+
+    const directorySec = document.getElementById('directory');
+    if (directorySec) {
+      directorySec.hidden = !isResultsView;
+      directorySec.style.display = isResultsView ? '' : 'none';
     }
-    if (featuredSec) featuredSec.style.display = state.isSearchActive ? 'none' : '';
-    if (adsSec) adsSec.style.display = state.isSearchActive ? 'none' : '';
     updateDirectoryHeader(resultCount);
   }
 
   function renderBusinessCards(businesses, containerId, emptyKey = 'no_businesses_found') {
     const container = document.getElementById(containerId);
+    if (!container) return;
     if (!businesses || businesses.length === 0) {
       if (containerId === 'directoryGrid' && state.isSearchActive) {
         container.innerHTML = `<div class="alert alert-info" style="grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;"><span>${escapeHtml(t('no_search_results'))}</span><button type="button" class="btn btn-primary btn-sm" id="inlineClearSearchBtn">${escapeHtml(t('btn_clear_filters'))}</button></div>`;
@@ -730,8 +1256,8 @@
 
     container.innerHTML = businesses
       .map((biz) => {
-        const catLabel = localizedField(biz, 'category');
-        const subLabel = localizedField(biz, 'subcategory');
+        const catLabel = formatBizCategoriesText(biz);
+        const subLabel = formatBizSubcategoriesText(biz);
         const districtLabel = localizedField(biz, 'district');
         const cover = biz.featured_image_url || biz.photo1_url || biz.photo2_url || '/assets/defaults/site/promo-1.svg';
         const logo = biz.logo_url || '/assets/defaults/categories/shops-stores.svg';
@@ -807,7 +1333,7 @@
           ${ad.image_url ? `<img src="${escapeHtml(ad.image_url)}" alt="${escapeHtml(ad.title)}">` : ''}
           <div class="ad-card-body">
             <h3 style="margin:0 0 4px;font-size:16px;">${escapeHtml(ad.title)}</h3>
-            ${ad.advertiser_name ? `<div style="font-size:12px;color:var(--primary);font-weight:700;margin-bottom:6px;">${escapeHtml(ad.advertiser_name)}</div>` : ''}
+            ${ad.advertiser_name ? `<div style="font-size:12px;color:#4ade80;font-weight:700;margin-bottom:6px;">${escapeHtml(ad.advertiser_name)}</div>` : ''}
             ${ad.description ? `<p style="margin:0 0 10px;color:var(--muted);font-size:13.5px;">${escapeHtml(ad.description)}</p>` : ''}
             ${ad.target_url ? `<a href="${escapeHtml(ad.target_url)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">${escapeHtml(t('btn_website'))}</a>` : ''}
           </div>
@@ -861,6 +1387,18 @@
     state.isSearchActive = hasActiveSearchFilter();
     syncSearchSectionsVisibility(null);
     const grid = document.getElementById('directoryGrid');
+    if (!state.isSearchActive) {
+      state.directoryBusinesses = [];
+      if (grid) {
+        grid.innerHTML = state.isSearchPage
+          ? `<div class="alert alert-info" style="grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;"><span>${escapeHtml(t('search_no_active_filters'))}</span><button type="button" class="btn btn-primary btn-sm" id="inlineBrowseCategoriesBtn">${escapeHtml(t('btn_browse_categories'))}</button></div>`
+          : '';
+        document.getElementById('inlineBrowseCategoriesBtn')?.addEventListener('click', () => {
+          state.resetAllFilters?.({ pushHistory: true, scrollTarget: '#categories' });
+        });
+      }
+      return;
+    }
     if (grid) {
       grid.innerHTML = `<div class="alert alert-info" style="grid-column:1/-1;">${escapeHtml(t('loading'))}</div>`;
     }
@@ -875,6 +1413,51 @@
     renderBusinessCards(rows, 'directoryGrid');
   }
 
+  async function applyRouteFromLocation() {
+    if (!isSearchResultsPath()) {
+      if (state.isSearchPage || state.isSearchActive || hasActiveSearchFilter()) {
+        await state.resetAllFilters?.({ pushHistory: false });
+      } else {
+        state.isSearchPage = false;
+        await loadDirectoryBusinesses();
+      }
+      return;
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const catParam = params.get('categoryId') || params.get('category');
+    const subParam = params.get('subcategoryId') || params.get('subcategory');
+    const matchedCat = findCategoryMatch(catParam);
+    const matchedSub = findSubcategoryMatch(matchedCat, subParam);
+    const q = (params.get('q') || '').trim();
+    const rawSort = params.get('sort') || 'featured';
+    const validSort = ['featured', 'newest', 'rating'].includes(rawSort) ? rawSort : 'featured';
+
+    state.isSearchPage = true;
+    state.filters.q = q;
+    state.filters.categoryId = matchedCat ? String(matchedCat.id) : catParam && /^\d+$/.test(catParam) ? catParam : '';
+    state.filters.subcategoryId = matchedSub ? String(matchedSub.id) : subParam && /^\d+$/.test(subParam) ? subParam : '';
+    state.filters.sort = validSort;
+    state.filterMode =
+      matchedCat && !q && !params.get('province') && !params.get('provinceId') ? 'category' : 'search';
+
+    document.getElementById('filterKeyword').value = q;
+    const hdrSearchEl = document.getElementById('hdrSearchInput');
+    if (hdrSearchEl) hdrSearchEl.value = q;
+    document.getElementById('filterCategory').value = state.filters.categoryId;
+    const hdrCat = document.getElementById('hdrCategoryQuick');
+    if (hdrCat) hdrCat.value = state.filters.categoryId;
+    syncSubcategoryDropdown('filterCategory', 'filterSubcategory', state.filters.subcategoryId);
+    document.getElementById('filterSort').value = validSort;
+    const resSort = document.getElementById('resultsSortSelect');
+    if (resSort) resSort.value = validSort;
+
+    await filterLocationChain?.restoreFromParams(params);
+    renderCategories();
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    await loadDirectoryBusinesses();
+  }
+
   async function openBusinessDetails(id) {
     openModal('businessDetailModal');
     const body = document.getElementById('detailModalBody');
@@ -882,8 +1465,10 @@
 
     try {
       const biz = await request(`/api/public/businesses/${id}`);
+      const detailCatLabel = formatBizCategoriesText(biz);
+      const detailSubLabel = formatBizSubcategoriesText(biz);
       document.getElementById('detailBizName').textContent = biz.business_name;
-      document.getElementById('detailBizMeta').textContent = `${localizedField(biz, 'category')}${biz.subcategory_en ? ` • ${localizedField(biz, 'subcategory')}` : ''} • ★ ${biz.avg_rating} (${biz.review_count})`;
+      document.getElementById('detailBizMeta').textContent = `${detailCatLabel}${detailSubLabel ? ` • ${detailSubLabel}` : ''} • ★ ${biz.avg_rating} (${biz.review_count})`;
 
       const reviewsHtml = biz.reviews?.length
         ? biz.reviews
@@ -892,7 +1477,7 @@
           <div class="review-card">
             <div style="display:flex;justify-content:space-between;font-size:13px;">
               <strong>${escapeHtml(r.reviewer_name)}</strong>
-              <span style="color:#d97706;">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
+              <span style="color:#fbbf24;">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
             </div>
             ${r.comment ? `<p style="margin:6px 0 0;font-size:13.5px;color:var(--muted);">${escapeHtml(r.comment)}</p>` : ''}
           </div>
@@ -911,7 +1496,7 @@
 
         <p style="font-size:15px;margin-top:0;">${escapeHtml(biz.description)}</p>
 
-        <div class="form-grid-2" style="background:#f8fafc;padding:14px;border-radius:12px;border:1px solid var(--border);font-size:13.5px;margin-bottom:14px;">
+        <div class="form-grid-2" style="background:var(--surface-2);padding:14px;border-radius:12px;border:1px solid var(--border);font-size:13.5px;margin-bottom:14px;">
           <div><strong>${escapeHtml(t('label_owner'))}:</strong> ${escapeHtml(biz.owner_name)}</div>
           <div><strong>${escapeHtml(t('label_views'))}:</strong> ${biz.views_count}</div>
           <div class="full"><strong>${escapeHtml(t('label_location'))}:</strong> ${escapeHtml(biz.town_en)}, ${escapeHtml(biz.ds_division_en)}, ${escapeHtml(localizedField(biz, 'district'))}, ${escapeHtml(localizedField(biz, 'province'))}</div>
@@ -930,7 +1515,7 @@
         <h3 style="margin:0 0 10px;">${escapeHtml(t('label_reviews'))}</h3>
         <div id="detailReviewsList">${reviewsHtml}</div>
 
-        <form id="reviewForm" style="margin-top:16px;background:#f8fafc;padding:14px;border-radius:12px;border:1px solid var(--border);">
+        <form id="reviewForm" style="margin-top:16px;background:var(--surface-2);padding:14px;border-radius:12px;border:1px solid var(--border);">
           <div id="reviewAlert"></div>
           <div class="form-grid-2">
             <div class="form-group">
@@ -997,6 +1582,50 @@
     }
   }
 
+  function clearSubcatPreviewObjectUrl() {
+    if (state.editingSubcat.objectUrl) {
+      URL.revokeObjectURL(state.editingSubcat.objectUrl);
+      state.editingSubcat.objectUrl = '';
+    }
+  }
+
+  function findCategoryAndSub(catId, subId) {
+    const cat = state.categories.find((c) => String(c.id) === String(catId));
+    const sub = cat?.subcategories?.find((s) => String(s.id) === String(subId));
+    return { cat, sub };
+  }
+
+  function openSubcategoryImageModal(catId, subId) {
+    if (!state.isAdmin) return;
+    const { cat, sub } = findCategoryAndSub(catId, subId);
+    if (!cat || !sub) return;
+
+    clearSubcatPreviewObjectUrl();
+    state.editingSubcat.catId = cat.id;
+    state.editingSubcat.subId = sub.id;
+
+    const catName = localizedField(cat, 'name');
+    const subName = localizedField(sub, 'name');
+    const currentUrl = getSubcategoryImageUrl(cat, sub);
+    const hasCustom = Boolean(sub.image_url && !sub.image_url.startsWith('/assets/defaults/subcategories/'));
+
+    document.getElementById('subcatEditMeta').textContent = `${subName} · ${catName}`;
+    document.getElementById('subcatCurrentImg').src = currentUrl;
+    const previewEl = document.getElementById('subcatNewPreview');
+    previewEl.src = currentUrl;
+    previewEl.style.opacity = '0.55';
+    document.getElementById('subcatPreviewStatus').textContent = 'Select a new image to preview';
+    document.getElementById('subcatImageFile').value = '';
+    document.getElementById('saveSubcatImgBtn').disabled = true;
+    document.getElementById('resetSubcatImgBtn').disabled = !hasCustom;
+    document.getElementById('resetSubcatImgBtn').title = hasCustom
+      ? 'Remove custom image and restore default'
+      : 'Already using default image';
+    document.getElementById('subcatResetConfirm').hidden = true;
+    showAlert('subcatImageAlert', '', '');
+    openModal('subcatImageModal');
+  }
+
   // ---------- Business Owner Portal ----------
   async function loadOwnerPortal() {
     const container = document.getElementById('ownerPortalContent');
@@ -1051,14 +1680,27 @@
 
   function renderOwnerPortalLoggedIn(data) {
     const container = document.getElementById('ownerPortalContent');
+    const limits = data.identityLimits || {
+      maxCategories: MAX_BIZ_CATEGORIES,
+      maxSubcategories: MAX_BIZ_SUBCATEGORIES,
+      usedCategoryIds: [],
+      usedSubcategoryIds: []
+    };
+
     const bizCards = data.businesses
       .map((b) => {
         const statusText = t(`status_${b.status}`);
         const canUpdate = b.status === 'approved';
+        const canEditCats = b.status !== 'rejected' && b.status !== 'suspended';
+        const catText = formatBizCategoriesText(b);
+        const subText = formatBizSubcategoriesText(b);
         return `
-        <div style="border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:14px;background:#f8fafc;">
+        <div style="border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:14px;background:var(--surface-2);">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-            <strong>${escapeHtml(b.business_name)}</strong>
+            <div>
+              <strong>${escapeHtml(b.business_name)}</strong>
+              <div style="font-size:12.5px;color:var(--muted);margin-top:2px;">${escapeHtml(catText)}${subText ? ` • ${escapeHtml(subText)}` : ''}</div>
+            </div>
             <span class="count-pill">${escapeHtml(statusText)}</span>
           </div>
           <div class="gallery-row" style="margin-top:10px;">
@@ -1075,6 +1717,44 @@
               <img src="${escapeHtml(b.photo2_url)}" alt="Photo 2">
             </div>
           </div>
+          ${
+            canEditCats
+              ? `
+            <div class="owner-cat-box" data-owner-cat-box="${b.id}">
+              <h4>${escapeHtml(t('owner_manage_categories'))}</h4>
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <div class="cat-limit-label-row">
+                    <label>${escapeHtml(t('categories_limit_label'))}</label>
+                    <span class="cat-limit-counter" id="ownerCatCounter-${b.id}"></span>
+                  </div>
+                  <div class="cat-picker-row">
+                    <select id="ownerCatSelect-${b.id}" class="form-select"></select>
+                    <button type="button" id="ownerAddCatBtn-${b.id}" class="btn btn-outline btn-sm">${escapeHtml(t('owner_add_category'))}</button>
+                  </div>
+                  <div class="selected-tag-list" id="ownerCatTags-${b.id}"></div>
+                  <div class="cat-limit-msg" id="ownerCatMsg-${b.id}" hidden></div>
+                </div>
+                <div class="form-group">
+                  <div class="cat-limit-label-row">
+                    <label>${escapeHtml(t('subcategories_limit_label'))}</label>
+                    <span class="cat-limit-counter" id="ownerSubCounter-${b.id}"></span>
+                  </div>
+                  <div class="cat-picker-row">
+                    <select id="ownerSubSelect-${b.id}" class="form-select"></select>
+                    <button type="button" id="ownerAddSubBtn-${b.id}" class="btn btn-outline btn-sm">${escapeHtml(t('owner_add_subcategory'))}</button>
+                  </div>
+                  <div class="selected-tag-list" id="ownerSubTags-${b.id}"></div>
+                  <div class="cat-limit-msg" id="ownerSubMsg-${b.id}" hidden></div>
+                </div>
+              </div>
+              <div style="margin-top:10px;display:flex;justify-content:flex-end;">
+                <button type="button" id="ownerSaveCatsBtn-${b.id}" class="btn btn-primary btn-sm">${escapeHtml(t('owner_save_categories'))}</button>
+              </div>
+            </div>
+          `
+              : ''
+          }
           ${
             canUpdate
               ? `
@@ -1137,6 +1817,51 @@
       renderOwnerPortalLogin();
     });
 
+    data.businesses.forEach((b) => {
+      const box = container.querySelector(`[data-owner-cat-box="${b.id}"]`);
+      if (!box) return;
+      const ownCats = Array.isArray(b.category_ids) && b.category_ids.length ? b.category_ids : b.category_id ? [b.category_id] : [];
+      const ownSubs = Array.isArray(b.subcategory_ids) && b.subcategory_ids.length ? b.subcategory_ids : b.subcategory_id ? [b.subcategory_id] : [];
+      const externalUsedCatIds = (limits.usedCategoryIds || []).filter((id) => !ownCats.includes(id));
+      const externalUsedSubIds = (limits.usedSubcategoryIds || []).filter((id) => !ownSubs.includes(id));
+
+      const ctrl = createCategoryLimitController({
+        catSelectEl: document.getElementById(`ownerCatSelect-${b.id}`),
+        addCatBtnEl: document.getElementById(`ownerAddCatBtn-${b.id}`),
+        catCounterEl: document.getElementById(`ownerCatCounter-${b.id}`),
+        catTagsEl: document.getElementById(`ownerCatTags-${b.id}`),
+        catMsgEl: document.getElementById(`ownerCatMsg-${b.id}`),
+        subSelectEl: document.getElementById(`ownerSubSelect-${b.id}`),
+        addSubBtnEl: document.getElementById(`ownerAddSubBtn-${b.id}`),
+        subCounterEl: document.getElementById(`ownerSubCounter-${b.id}`),
+        subTagsEl: document.getElementById(`ownerSubTags-${b.id}`),
+        subMsgEl: document.getElementById(`ownerSubMsg-${b.id}`),
+        initialCategoryIds: ownCats,
+        initialSubcategoryIds: ownSubs,
+        externalUsedCatIds,
+        externalUsedSubIds
+      });
+
+      document.getElementById(`ownerSaveCatsBtn-${b.id}`)?.addEventListener('click', async () => {
+        const nextCats = ctrl.getCategoryIds();
+        const nextSubs = ctrl.getSubcategoryIds();
+        if (nextCats.length === 0) {
+          showAlert('ownerPortalAlert', 'error', t('cat_required_msg'));
+          return;
+        }
+        try {
+          await request(`/api/owner/businesses/${b.id}/categories`, {
+            method: 'PUT',
+            body: JSON.stringify({ category_ids: nextCats, subcategory_ids: nextSubs })
+          });
+          await loadOwnerPortal();
+          showAlert('ownerPortalAlert', 'success', t('owner_categories_saved'));
+        } catch (err) {
+          showAlert('ownerPortalAlert', 'error', translateError(err));
+        }
+      });
+    });
+
     container.querySelectorAll('.owner-img-form').forEach((form) => {
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -1184,7 +1909,123 @@
     });
 
     document.querySelectorAll('[data-close-modal]').forEach((btn) => {
-      btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close-modal')));
+      btn.addEventListener('click', () => {
+        const modalId = btn.getAttribute('data-close-modal');
+        if (modalId === 'subcatImageModal') clearSubcatPreviewObjectUrl();
+        closeModal(modalId);
+      });
+    });
+
+    const subcatFileInput = document.getElementById('subcatImageFile');
+    subcatFileInput?.addEventListener('change', () => {
+      showAlert('subcatImageAlert', '', '');
+      document.getElementById('subcatResetConfirm').hidden = true;
+      const file = subcatFileInput.files?.[0];
+      const { cat, sub } = findCategoryAndSub(state.editingSubcat.catId, state.editingSubcat.subId);
+      const fallbackUrl = cat && sub ? getSubcategoryImageUrl(cat, sub) : '';
+      const previewEl = document.getElementById('subcatNewPreview');
+      const saveBtn = document.getElementById('saveSubcatImgBtn');
+      const statusEl = document.getElementById('subcatPreviewStatus');
+
+      if (!file) {
+        clearSubcatPreviewObjectUrl();
+        previewEl.src = fallbackUrl;
+        previewEl.style.opacity = '0.55';
+        statusEl.textContent = 'Select a new image to preview';
+        saveBtn.disabled = true;
+        return;
+      }
+
+      const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+      if (!allowedTypes.includes(file.type)) {
+        clearSubcatPreviewObjectUrl();
+        subcatFileInput.value = '';
+        previewEl.src = fallbackUrl;
+        previewEl.style.opacity = '0.55';
+        statusEl.textContent = 'Invalid file format';
+        saveBtn.disabled = true;
+        showAlert('subcatImageAlert', 'error', 'Only JPG, PNG, and WEBP images are allowed.');
+        return;
+      }
+
+      if (file.size > 5 * 1024 * 1024) {
+        clearSubcatPreviewObjectUrl();
+        subcatFileInput.value = '';
+        previewEl.src = fallbackUrl;
+        previewEl.style.opacity = '0.55';
+        statusEl.textContent = 'File exceeds 5 MB limit';
+        saveBtn.disabled = true;
+        showAlert('subcatImageAlert', 'error', 'Image must be smaller than 5 MB.');
+        return;
+      }
+
+      clearSubcatPreviewObjectUrl();
+      state.editingSubcat.objectUrl = URL.createObjectURL(file);
+      previewEl.src = state.editingSubcat.objectUrl;
+      previewEl.style.opacity = '1';
+      statusEl.textContent = file.name;
+      saveBtn.disabled = false;
+    });
+
+    document.getElementById('subcatImageForm')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!state.isAdmin) return;
+      const { sub } = findCategoryAndSub(state.editingSubcat.catId, state.editingSubcat.subId);
+      const file = subcatFileInput?.files?.[0];
+      if (!sub || !file) {
+        showAlert('subcatImageAlert', 'error', 'Please select a valid image first.');
+        return;
+      }
+
+      const saveBtn = document.getElementById('saveSubcatImgBtn');
+      saveBtn.disabled = true;
+      try {
+        const fd = new FormData();
+        fd.append('image', file);
+        const res = await request(`/api/admin/subcategories/${sub.id}`, {
+          method: 'PUT',
+          body: fd
+        });
+        sub.image_url = res.image_url || sub.image_url;
+        renderCategories();
+        clearSubcatPreviewObjectUrl();
+        closeModal('subcatImageModal');
+      } catch (err) {
+        showAlert('subcatImageAlert', 'error', translateError(err));
+        saveBtn.disabled = false;
+      }
+    });
+
+    document.getElementById('resetSubcatImgBtn')?.addEventListener('click', () => {
+      if (!state.isAdmin) return;
+      const { sub } = findCategoryAndSub(state.editingSubcat.catId, state.editingSubcat.subId);
+      if (!sub) return;
+      const subName = localizedField(sub, 'name');
+      document.getElementById('subcatResetConfirmText').textContent = `Restore the default image for ${subName}?`;
+      document.getElementById('subcatResetConfirm').hidden = false;
+    });
+
+    document.getElementById('cancelResetSubcatImgBtn')?.addEventListener('click', () => {
+      document.getElementById('subcatResetConfirm').hidden = true;
+    });
+
+    document.getElementById('confirmResetSubcatImgBtn')?.addEventListener('click', async () => {
+      if (!state.isAdmin) return;
+      const { sub } = findCategoryAndSub(state.editingSubcat.catId, state.editingSubcat.subId);
+      if (!sub) return;
+      const confirmBtn = document.getElementById('confirmResetSubcatImgBtn');
+      confirmBtn.disabled = true;
+      try {
+        await request(`/api/admin/subcategories/${sub.id}/image`, { method: 'DELETE' });
+        sub.image_url = '';
+        renderCategories();
+        clearSubcatPreviewObjectUrl();
+        closeModal('subcatImageModal');
+      } catch (err) {
+        showAlert('subcatImageAlert', 'error', translateError(err));
+      } finally {
+        confirmBtn.disabled = false;
+      }
     });
 
     document.getElementById('lightboxCloseBtn')?.addEventListener('click', closeImageLightbox);
@@ -1258,17 +2099,55 @@
       e.currentTarget.setAttribute('aria-expanded', String(isOpen));
     });
 
-    document.getElementById('navNewListingsLink')?.addEventListener('click', () => {
-      state.filters.sort = 'newest';
-      document.getElementById('filterSort').value = 'newest';
-      loadDirectoryBusinesses();
+    document.getElementById('navAgriTourismLink')?.addEventListener('click', (e) => {
+      const agriCat = state.categories.find(
+        (c) => c.slug === 'agricultural-equipment' || /agri/i.test(c.name_en || '')
+      );
+      if (agriCat) {
+        e.preventDefault();
+        selectCategoryFilter(agriCat.id, '');
+      }
+      document.getElementById('mainNavLinks')?.classList.remove('open');
+      document.getElementById('mobileNavToggle')?.setAttribute('aria-expanded', 'false');
+    });
+
+    document.getElementById('mainNavLinks')?.querySelectorAll('a:not(#navAgriTourismLink)').forEach((link) => {
+      link.addEventListener('click', () => {
+        document.getElementById('mainNavLinks')?.classList.remove('open');
+        document.getElementById('mobileNavToggle')?.setAttribute('aria-expanded', 'false');
+      });
+    });
+
+    document.querySelectorAll('a[href="#directory"]').forEach((link) => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (state.isSearchPage || state.isSearchActive) {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          document.getElementById('categories')?.scrollIntoView({ behavior: 'smooth' });
+        }
+      });
+    });
+
+    document.querySelectorAll('a[href="#top"], a[href="#categories"]:not(#navAgriTourismLink), a[href="#ads"], a[href="#about"], a[href="#contact"]').forEach((link) => {
+      link.addEventListener('click', (e) => {
+        if (!state.isSearchPage && !state.isSearchActive) return;
+        e.preventDefault();
+        const targetHash = link.getAttribute('href');
+        state.resetAllFilters?.({
+          pushHistory: true,
+          scrollTarget: targetHash && targetHash !== '#top' ? targetHash : ''
+        });
+      });
     });
 
     document.getElementById('hdrProvinceQuick')?.addEventListener('change', async (e) => {
       state.filterMode = 'search';
+      state.isSearchPage = true;
       await filterLocationChain?.setProvince(e.target.value);
+      syncSearchResultsUrl();
+      window.scrollTo({ top: 0, behavior: 'auto' });
       await loadDirectoryBusinesses();
-      document.getElementById('directory')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
 
     document.getElementById('headerSearchForm')?.addEventListener('submit', async (e) => {
@@ -1276,6 +2155,7 @@
       const q = document.getElementById('hdrSearchInput').value.trim();
       const catId = document.getElementById('hdrCategoryQuick').value;
       state.filterMode = 'search';
+      state.isSearchPage = true;
       state.filters.q = q;
       state.filters.categoryId = catId;
       state.filters.subcategoryId = '';
@@ -1283,8 +2163,9 @@
       document.getElementById('filterCategory').value = catId;
       syncSubcategoryDropdown('filterCategory', 'filterSubcategory');
       renderCategories();
+      syncSearchResultsUrl();
+      window.scrollTo({ top: 0, behavior: 'auto' });
       await loadDirectoryBusinesses();
-      document.getElementById('directory')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
 
     // Dependent category filter
@@ -1307,22 +2188,25 @@
       state.filters.dsDivisionId = document.getElementById('filterDsDivision').value;
       state.filters.townId = document.getElementById('filterTown').value;
       state.filters.sort = document.getElementById('filterSort').value;
-      document.getElementById('hdrSearchInput').value = state.filters.q;
+      const hdrSearchEl = document.getElementById('hdrSearchInput');
+      if (hdrSearchEl) hdrSearchEl.value = state.filters.q;
       const hdrCat = document.getElementById('hdrCategoryQuick');
       if (hdrCat) hdrCat.value = state.filters.categoryId;
+      state.isSearchPage = true;
       renderCategories();
+      syncSearchResultsUrl();
+      window.scrollTo({ top: 0, behavior: 'auto' });
       await loadDirectoryBusinesses();
-      const dirEl = document.getElementById('directory');
       const headEl = document.getElementById('directoryHeading');
       if (headEl) {
         headEl.setAttribute('tabindex', '-1');
         headEl.focus({ preventScroll: true });
       }
-      dirEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
 
-    const resetAllFilters = () => {
+    const resetAllFilters = async ({ pushHistory = true, scrollTarget = '' } = {}) => {
       state.filterMode = 'none';
+      state.isSearchPage = false;
       state.filters = {
         q: '',
         categoryId: '',
@@ -1334,26 +2218,51 @@
         sort: 'featured'
       };
       document.getElementById('filterKeyword').value = '';
-      document.getElementById('hdrSearchInput').value = '';
+      const hdrSearchResetEl = document.getElementById('hdrSearchInput');
+      if (hdrSearchResetEl) hdrSearchResetEl.value = '';
       document.getElementById('filterCategory').value = '';
       const hdrCat = document.getElementById('hdrCategoryQuick');
       if (hdrCat) hdrCat.value = '';
       syncSubcategoryDropdown('filterCategory', 'filterSubcategory');
       filterLocationChain?.reset();
       document.getElementById('filterSort').value = 'featured';
+      const resSort = document.getElementById('resultsSortSelect');
+      if (resSort) resSort.value = 'featured';
+      if (pushHistory && (window.location.pathname !== '/' || window.location.search)) {
+        window.history.pushState({ view: 'home' }, '', '/');
+      }
       renderCategories();
-      loadDirectoryBusinesses();
+      await loadDirectoryBusinesses();
+      if (scrollTarget) {
+        document.querySelector(scrollTarget)?.scrollIntoView({ behavior: 'smooth' });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
     };
 
     state.resetAllFilters = resetAllFilters;
-    document.getElementById('resetFiltersBtn').addEventListener('click', resetAllFilters);
-    document.getElementById('clearFiltersQuickBtn').addEventListener('click', resetAllFilters);
-
-    // Registration dependent selects & previews
-    document.getElementById('regCategory').addEventListener('change', () => {
-      syncSubcategoryDropdown('regCategory', 'regSubcategory');
+    document.getElementById('resetFiltersBtn').addEventListener('click', () => resetAllFilters({ pushHistory: true }));
+    document.getElementById('clearFiltersQuickBtn').addEventListener('click', () => resetAllFilters({ pushHistory: true }));
+    document.getElementById('backToHomeBtn')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      resetAllFilters({ pushHistory: true });
+    });
+    document.getElementById('browseCategoriesBtn')?.addEventListener('click', () => {
+      resetAllFilters({ pushHistory: true, scrollTarget: '#categories' });
+    });
+    document.getElementById('resultsSortSelect')?.addEventListener('change', async (e) => {
+      const nextSort = e.target.value || 'featured';
+      state.filters.sort = nextSort;
+      const filterSortEl = document.getElementById('filterSort');
+      if (filterSortEl) filterSortEl.value = nextSort;
+      if (state.isSearchPage) syncSearchResultsUrl({ replace: true });
+      await loadDirectoryBusinesses();
+    });
+    window.addEventListener('popstate', () => {
+      applyRouteFromLocation();
     });
 
+    // Registration previews & multi-category limit submission
     document.querySelectorAll('.reg-file-input').forEach((input) => {
       input.addEventListener('change', () => {
         const previewEl = document.getElementById(input.getAttribute('data-preview'));
@@ -1370,11 +2279,32 @@
     document.getElementById('registerBusinessForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const form = e.target;
+      const catIds = regCatController ? regCatController.getCategoryIds() : [];
+      const subIds = regCatController ? regCatController.getSubcategoryIds() : [];
+
+      if (catIds.length === 0) {
+        showAlert('regAlert', 'error', t('cat_required_msg'));
+        return;
+      }
+      if (catIds.length > MAX_BIZ_CATEGORIES) {
+        showAlert('regAlert', 'error', t('max_categories_msg'));
+        return;
+      }
+      if (subIds.length > MAX_BIZ_SUBCATEGORIES) {
+        showAlert('regAlert', 'error', t('max_subcategories_msg'));
+        return;
+      }
+
       const fd = new FormData(form);
+      fd.set('category_id', String(catIds[0]));
+      fd.set('category_ids', JSON.stringify(catIds));
+      fd.set('subcategory_id', subIds.length ? String(subIds[0]) : '');
+      fd.set('subcategory_ids', JSON.stringify(subIds));
+
       try {
         await request('/api/public/businesses/register', { method: 'POST', body: fd });
         form.reset();
-        syncSubcategoryDropdown('regCategory', 'regSubcategory');
+        regCatController?.reset();
         regLocationChain?.reset();
         ['prevLogo', 'prevPhoto1', 'prevPhoto2'].forEach((id) => {
           document.getElementById(id).style.display = 'none';
@@ -1407,10 +2337,15 @@
   }
 
   async function init() {
+    if (isSearchResultsPath()) {
+      state.isSearchPage = true;
+      document.body.classList.add('search-results-view');
+    }
     apply();
     setupEvents();
 
     const boot = await request('/api/public/bootstrap');
+    state.isAdmin = Boolean(boot.isAdmin);
     state.categories = boot.categories;
     state.provinces = boot.provinces;
     state.siteImages = boot.siteImages;
@@ -1425,18 +2360,16 @@
 
     renderHero();
     renderCategories();
-    renderBusinessCards(state.featuredBusinesses, 'featuredGrid', 'no_featured_yet');
     renderPromosAndAds();
     renderAbout();
-    await loadDirectoryBusinesses();
+    await applyRouteFromLocation();
 
     onChange(() => {
       populateCategoryDropdowns();
       populateProvinceDropdowns();
       renderHero();
       renderCategories();
-      renderBusinessCards(state.featuredBusinesses, 'featuredGrid', 'no_featured_yet');
-      renderBusinessCards(state.directoryBusinesses, 'directoryGrid');
+      if (state.isSearchActive) renderBusinessCards(state.directoryBusinesses, 'directoryGrid');
       renderPromosAndAds();
       renderAbout();
       syncSearchSectionsVisibility(state.directoryBusinesses.length);

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg-hardware--plumbing-sanitary" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#334155" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#131922"/>
+      <stop offset="100%" stop-color="#0b0e13"/>
+    </linearGradient>
+    <radialGradient id="glow-hardware--plumbing-sanitary" cx="50%" cy="45%" r="52%">
+      <stop offset="0%" stop-color="#334155" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#334155" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-hardware--plumbing-sanitary)"/>
+  <circle cx="200" cy="190" r="150" fill="url(#glow-hardware--plumbing-sanitary)"/>
+  
+    <g transform="translate(75,85)">
+      <path d="M28 118 L128 118 Q162 118 162 82 Q162 46 196 46 Q226 46 226 76 L202 76 Q202 68 192 68 Q182 68 182 82 L182 146 Q182 162 164 162 L28 162 Z" fill="#94a3b8" stroke="#f8fafc" stroke-width="4"/>
+      <rect x="92" y="88" width="52" height="18" rx="6" fill="#38bdf8"/>
+      <path d="M214 96 Q230 132 214 148 Q198 132 214 96 Z" fill="#38bdf8"/>
+      <rect x="20" y="108" width="22" height="64" rx="5" fill="#cbd5e1"/>
+    </g>
+</svg>

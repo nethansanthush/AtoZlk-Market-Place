@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg-shops-stores--bags-luggage" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f766e" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#131922"/>
+      <stop offset="100%" stop-color="#0b0e13"/>
+    </linearGradient>
+    <radialGradient id="glow-shops-stores--bags-luggage" cx="50%" cy="45%" r="52%">
+      <stop offset="0%" stop-color="#0f766e" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#0f766e" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-shops-stores--bags-luggage)"/>
+  <circle cx="200" cy="190" r="150" fill="url(#glow-shops-stores--bags-luggage)"/>
+  
+    <g transform="translate(80,70)">
+      <rect x="92" y="24" width="66" height="44" rx="8" fill="none" stroke="#cbd5e1" stroke-width="10"/>
+      <rect x="52" y="68" width="146" height="152" rx="20" fill="#0f766e" stroke="#99f6e4" stroke-width="5"/>
+      <line x1="94" y1="88" x2="94" y2="200" stroke="#5eead4" stroke-width="7" stroke-linecap="round"/>
+      <line x1="156" y1="88" x2="156" y2="200" stroke="#5eead4" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="78" cy="228" r="11" fill="#e2e8f0"/>
+      <circle cx="172" cy="228" r="11" fill="#e2e8f0"/>
+    </g>
+</svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg-agricultural-equipment--seeds-fertilizers" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3f6212" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#131922"/>
+      <stop offset="100%" stop-color="#0b0e13"/>
+    </linearGradient>
+    <radialGradient id="glow-agricultural-equipment--seeds-fertilizers" cx="50%" cy="45%" r="52%">
+      <stop offset="0%" stop-color="#3f6212" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#3f6212" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-agricultural-equipment--seeds-fertilizers)"/>
+  <circle cx="200" cy="190" r="150" fill="url(#glow-agricultural-equipment--seeds-fertilizers)"/>
+  
+    <g transform="translate(80,75)">
+      <rect x="44" y="62" width="152" height="164" rx="22" fill="#3f6212" stroke="#bef264" stroke-width="5"/>
+      <circle cx="120" cy="144" r="46" fill="#1a2e05" stroke="#84cc16" stroke-width="4"/>
+      <path d="M120 174 L120 120 M120 144 Q92 124 98 106 Q120 110 120 144 M120 136 Q148 116 142 98 Q120 102 120 136" stroke="#a3e635" stroke-width="6" fill="none" stroke-linecap="round"/>
+    </g>
+</svg>

@@ -165,6 +165,41 @@ function getDb() {
     CREATE INDEX IF NOT EXISTS idx_businesses_location ON businesses(province_id, district_id, ds_division_id, town_id);
     CREATE INDEX IF NOT EXISTS idx_businesses_email ON businesses(email);
 
+    CREATE TABLE IF NOT EXISTS business_categories (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      business_id INTEGER NOT NULL,
+      category_id INTEGER NOT NULL,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      UNIQUE (business_id, category_id),
+      FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE,
+      FOREIGN KEY (category_id) REFERENCES categories(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS business_subcategories (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      business_id INTEGER NOT NULL,
+      subcategory_id INTEGER NOT NULL,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      UNIQUE (business_id, subcategory_id),
+      FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE,
+      FOREIGN KEY (subcategory_id) REFERENCES subcategories(id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_biz_cats_biz ON business_categories(business_id);
+    CREATE INDEX IF NOT EXISTS idx_biz_cats_cat ON business_categories(category_id);
+    CREATE INDEX IF NOT EXISTS idx_biz_subs_biz ON business_subcategories(business_id);
+    CREATE INDEX IF NOT EXISTS idx_biz_subs_sub ON business_subcategories(subcategory_id);
+
+    INSERT OR IGNORE INTO business_categories (business_id, category_id, sort_order)
+    SELECT id, category_id, 0
+    FROM businesses
+    WHERE category_id IS NOT NULL;
+
+    INSERT OR IGNORE INTO business_subcategories (business_id, subcategory_id, sort_order)
+    SELECT id, subcategory_id, 0
+    FROM businesses
+    WHERE subcategory_id IS NOT NULL;
+
     CREATE TABLE IF NOT EXISTS image_change_requests (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       business_id INTEGER NOT NULL,

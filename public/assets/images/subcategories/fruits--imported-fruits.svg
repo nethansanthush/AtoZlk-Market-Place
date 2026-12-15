@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg-fruits--imported-fruits" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ea580c" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#131922"/>
+      <stop offset="100%" stop-color="#0b0e13"/>
+    </linearGradient>
+    <radialGradient id="glow-fruits--imported-fruits" cx="50%" cy="45%" r="52%">
+      <stop offset="0%" stop-color="#ea580c" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#ea580c" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-fruits--imported-fruits)"/>
+  <circle cx="200" cy="190" r="150" fill="url(#glow-fruits--imported-fruits)"/>
+  
+    <g transform="translate(75,80)">
+      <circle cx="96" cy="136" r="56" fill="#dc2626" stroke="#fecaca" stroke-width="4"/>
+      <path d="M96 80 Q114 54 134 62 Q116 86 96 80 Z" fill="#22c55e"/>
+      <circle cx="176" cy="126" r="18" fill="#9333ea"/>
+      <circle cx="206" cy="134" r="18" fill="#7e22ce"/>
+      <circle cx="190" cy="158" r="18" fill="#a855f7"/>
+      <circle cx="164" cy="154" r="18" fill="#6b21a8"/>
+      <circle cx="182" cy="182" r="18" fill="#9333ea"/>
+    </g>
+</svg>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg-food-beverages--tea-juices-beverages" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#dc2626" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#131922"/>
+      <stop offset="100%" stop-color="#0b0e13"/>
+    </linearGradient>
+    <radialGradient id="glow-food-beverages--tea-juices-beverages" cx="50%" cy="45%" r="52%">
+      <stop offset="0%" stop-color="#dc2626" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#dc2626" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-food-beverages--tea-juices-beverages)"/>
+  <circle cx="200" cy="190" r="150" fill="url(#glow-food-beverages--tea-juices-beverages)"/>
+  
+    <g transform="translate(80,75)">
+      <path d="M42 104 L164 104 L152 192 Q148 214 103 214 Q58 214 54 192 Z" fill="#16a34a" stroke="#fff" stroke-width="4"/>
+      <path d="M164 122 Q196 122 196 150 Q196 178 158 178" fill="none" stroke="#fff" stroke-width="10"/>
+      <rect x="24" y="216" width="166" height="14" rx="7" fill="#e2e8f0"/>
+      <path d="M84 44 L106 102" stroke="#facc15" stroke-width="8" stroke-linecap="round"/>
+    </g>
+</svg>

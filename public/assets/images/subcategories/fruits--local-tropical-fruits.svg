@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg-fruits--local-tropical-fruits" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ea580c" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#131922"/>
+      <stop offset="100%" stop-color="#0b0e13"/>
+    </linearGradient>
+    <radialGradient id="glow-fruits--local-tropical-fruits" cx="50%" cy="45%" r="52%">
+      <stop offset="0%" stop-color="#ea580c" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#ea580c" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-fruits--local-tropical-fruits)"/>
+  <circle cx="200" cy="190" r="150" fill="url(#glow-fruits--local-tropical-fruits)"/>
+  
+    <g transform="translate(75,75)">
+      <ellipse cx="144" cy="144" rx="52" ry="68" fill="#f59e0b" stroke="#fef3c7" stroke-width="4"/>
+      <path d="M122 76 L144 36 L166 76" fill="#16a34a" stroke="#bbf7d0" stroke-width="3"/>
+      <path d="M112 58 L144 20 L176 58" fill="#22c55e"/>
+      <path d="M46 112 Q92 92 104 148 Q112 198 66 208 Q32 204 38 156 Z" fill="#fbbf24" stroke="#fff" stroke-width="4"/>
+    </g>
+</svg>

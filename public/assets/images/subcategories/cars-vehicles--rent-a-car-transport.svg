@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg-cars-vehicles--rent-a-car-transport" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#b91c1c" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#131922"/>
+      <stop offset="100%" stop-color="#0b0e13"/>
+    </linearGradient>
+    <radialGradient id="glow-cars-vehicles--rent-a-car-transport" cx="50%" cy="45%" r="52%">
+      <stop offset="0%" stop-color="#b91c1c" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#b91c1c" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-cars-vehicles--rent-a-car-transport)"/>
+  <circle cx="200" cy="190" r="150" fill="url(#glow-cars-vehicles--rent-a-car-transport)"/>
+  
+    <g transform="translate(75,75)">
+      <circle cx="88" cy="125" r="52" fill="none" stroke="#fbbf24" stroke-width="14"/>
+      <circle cx="88" cy="125" r="22" fill="#0f172a"/>
+      <line x1="140" y1="125" x2="232" y2="125" stroke="#fbbf24" stroke-width="16" stroke-linecap="round"/>
+      <line x1="196" y1="125" x2="196" y2="162" stroke="#fbbf24" stroke-width="14" stroke-linecap="round"/>
+      <line x1="222" y1="125" x2="222" y2="154" stroke="#fbbf24" stroke-width="14" stroke-linecap="round"/>
+    </g>
+</svg>

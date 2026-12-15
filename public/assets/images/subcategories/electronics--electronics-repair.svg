@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg-electronics--electronics-repair" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0369a1" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#131922"/>
+      <stop offset="100%" stop-color="#0b0e13"/>
+    </linearGradient>
+    <radialGradient id="glow-electronics--electronics-repair" cx="50%" cy="45%" r="52%">
+      <stop offset="0%" stop-color="#0369a1" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#0369a1" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-electronics--electronics-repair)"/>
+  <circle cx="200" cy="190" r="150" fill="url(#glow-electronics--electronics-repair)"/>
+  
+    <g transform="translate(75,75)">
+      <rect x="36" y="42" width="178" height="166" rx="16" fill="#065f46" stroke="#34d399" stroke-width="5"/>
+      <circle cx="88" cy="100" r="14" fill="#fbbf24"/>
+      <circle cx="158" cy="154" r="14" fill="#fbbf24"/>
+      <polyline points="88,100 125,100 125,154 158,154" fill="none" stroke="#fde047" stroke-width="7"/>
+      <rect x="64" y="148" width="44" height="24" rx="4" fill="#0f172a"/>
+    </g>
+</svg>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg-vegetables--wholesale-veg-centres" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#15803d" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#131922"/>
+      <stop offset="100%" stop-color="#0b0e13"/>
+    </linearGradient>
+    <radialGradient id="glow-vegetables--wholesale-veg-centres" cx="50%" cy="45%" r="52%">
+      <stop offset="0%" stop-color="#15803d" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#15803d" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-vegetables--wholesale-veg-centres)"/>
+  <circle cx="200" cy="190" r="150" fill="url(#glow-vegetables--wholesale-veg-centres)"/>
+  
+    <g transform="translate(70,85)">
+      <rect x="28" y="106" width="204" height="106" rx="10" fill="#78350f" stroke="#fde68a" stroke-width="4"/>
+      <line x1="28" y1="142" x2="232" y2="142" stroke="#fde68a" stroke-width="4"/>
+      <line x1="28" y1="176" x2="232" y2="176" stroke="#fde68a" stroke-width="4"/>
+      <circle cx="72" cy="86" r="28" fill="#ef4444"/>
+      <circle cx="130" cy="80" r="32" fill="#22c55e"/>
+      <circle cx="188" cy="88" r="28" fill="#f97316"/>
+    </g>
+</svg>

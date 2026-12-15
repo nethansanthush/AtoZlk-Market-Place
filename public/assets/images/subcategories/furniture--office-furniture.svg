@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg-furniture--office-furniture" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#78350f" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#131922"/>
+      <stop offset="100%" stop-color="#0b0e13"/>
+    </linearGradient>
+    <radialGradient id="glow-furniture--office-furniture" cx="50%" cy="45%" r="52%">
+      <stop offset="0%" stop-color="#78350f" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#78350f" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-furniture--office-furniture)"/>
+  <circle cx="200" cy="190" r="150" fill="url(#glow-furniture--office-furniture)"/>
+  
+    <g transform="translate(70,80)">
+      <rect x="24" y="88" width="212" height="22" rx="6" fill="#cbd5e1"/>
+      <rect x="38" y="110" width="16" height="96" fill="#64748b"/>
+      <rect x="164" y="110" width="56" height="96" rx="6" fill="#334155" stroke="#94a3b8" stroke-width="4"/>
+      <rect x="78" y="34" width="84" height="46" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="4"/>
+      <line x1="180" y1="142" x2="204" y2="142" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round"/>
+      <line x1="180" y1="172" x2="204" y2="172" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round"/>
+    </g>
+</svg>

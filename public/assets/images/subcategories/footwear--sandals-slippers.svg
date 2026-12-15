@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg-footwear--sandals-slippers" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f766e" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#131922"/>
+      <stop offset="100%" stop-color="#0b0e13"/>
+    </linearGradient>
+    <radialGradient id="glow-footwear--sandals-slippers" cx="50%" cy="45%" r="52%">
+      <stop offset="0%" stop-color="#0f766e" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#0f766e" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-footwear--sandals-slippers)"/>
+  <circle cx="200" cy="190" r="150" fill="url(#glow-footwear--sandals-slippers)"/>
+  
+    <g transform="translate(80,75)">
+      <g transform="rotate(-12 65 130)">
+        <rect x="20" y="25" width="84" height="205" rx="42" fill="#f59e0b" stroke="#fff" stroke-width="5"/>
+        <path d="M32 105 Q62 55 92 105" stroke="#0f172a" stroke-width="11" fill="none" stroke-linecap="round"/>
+        <line x1="62" y1="68" x2="62" y2="96" stroke="#0f172a" stroke-width="9" stroke-linecap="round"/>
+      </g>
+      <g transform="translate(95,12) rotate(12 65 130)">
+        <rect x="20" y="25" width="84" height="205" rx="42" fill="#22c55e" stroke="#fff" stroke-width="5"/>
+        <path d="M32 105 Q62 55 92 105" stroke="#064e3b" stroke-width="11" fill="none" stroke-linecap="round"/>
+        <line x1="62" y1="68" x2="62" y2="96" stroke="#064e3b" stroke-width="9" stroke-linecap="round"/>
+      </g>
+    </g>
+</svg>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg-pets-animals--pet-shops-food" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#6d28d9" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#131922"/>
+      <stop offset="100%" stop-color="#0b0e13"/>
+    </linearGradient>
+    <radialGradient id="glow-pets-animals--pet-shops-food" cx="50%" cy="45%" r="52%">
+      <stop offset="0%" stop-color="#6d28d9" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#6d28d9" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-pets-animals--pet-shops-food)"/>
+  <circle cx="200" cy="190" r="150" fill="url(#glow-pets-animals--pet-shops-food)"/>
+  
+    <g transform="translate(75,75)">
+      <circle cx="84" cy="76" r="20" fill="#a855f7"/>
+      <circle cx="166" cy="76" r="20" fill="#a855f7"/>
+      <circle cx="52" cy="116" r="18" fill="#c084fc"/>
+      <circle cx="198" cy="116" r="18" fill="#c084fc"/>
+      <path d="M84 128 Q125 96 166 128 Q186 184 125 196 Q64 184 84 128 Z" fill="#9333ea" stroke="#f3e8ff" stroke-width="4"/>
+    </g>
+</svg>

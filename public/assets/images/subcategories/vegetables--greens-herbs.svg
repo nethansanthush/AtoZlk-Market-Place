@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg-vegetables--greens-herbs" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#15803d" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#131922"/>
+      <stop offset="100%" stop-color="#0b0e13"/>
+    </linearGradient>
+    <radialGradient id="glow-vegetables--greens-herbs" cx="50%" cy="45%" r="52%">
+      <stop offset="0%" stop-color="#15803d" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#15803d" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-vegetables--greens-herbs)"/>
+  <circle cx="200" cy="190" r="150" fill="url(#glow-vegetables--greens-herbs)"/>
+  
+    <g transform="translate(80,75)">
+      <path d="M120 220 L120 84" stroke="#bbf7d0" stroke-width="7" stroke-linecap="round"/>
+      <path d="M120 144 Q40 100 54 44 Q114 54 120 144 Z" fill="#16a34a" stroke="#bbf7d0" stroke-width="3"/>
+      <path d="M120 144 Q200 100 186 44 Q126 54 120 144 Z" fill="#22c55e" stroke="#bbf7d0" stroke-width="3"/>
+      <path d="M120 96 Q70 28 120 14 Q170 28 120 96 Z" fill="#4ade80"/>
+    </g>
+</svg>

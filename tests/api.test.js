@@ -302,3 +302,278 @@ test('5. Admin Ads, Image Management, Reviews, Reports, and WhatsApp Notificatio
   assert.ok(notifs.some((n) => n.event_type === 'new_review'));
   assert.ok(notifs.some((n) => n.event_type === 'new_report'));
 });
+
+test('6. Subcategory image update & reset require Admin auth and isolate single subcategory', async () => {
+  const bootPub = await (await fetch(`${baseUrl}/api/public/bootstrap`)).json();
+  assert.equal(bootPub.isAdmin, false);
+  const subA = bootPub.categories[0].subcategories[0];
+  const subB = bootPub.categories[0].subcategories[1];
+  assert.ok(subA && subB);
+  const originalSubBImg = subB.image_url;
+
+  // Normal visitor cannot upload or reset subcategory images
+  const unauthForm = new FormData();
+  unauthForm.append('image', new Blob([TINY_PNG], { type: 'image/png' }), 'unauth.png');
+  const unauthPut = await fetch(`${baseUrl}/api/admin/subcategories/${subA.id}`, {
+    method: 'PUT',
+    body: unauthForm
+  });
+  assert.equal(unauthPut.status, 401);
+
+  const unauthDel = await fetch(`${baseUrl}/api/admin/subcategories/${subA.id}/image`, {
+    method: 'DELETE'
+  });
+  assert.equal(unauthDel.status, 401);
+
+  // Admin logs in
+  const loginRes = await fetch(`${baseUrl}/api/admin/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'nilan1616@gmail.com', password: config.admin.initialPassword })
+  });
+  assert.equal(loginRes.status, 200);
+  const adminCookie = extractCookie(loginRes, 'atozlk_admin_session');
+
+  const bootAdmin = await (await fetch(`${baseUrl}/api/public/bootstrap`, {
+    headers: { Cookie: adminCookie }
+  })).json();
+  assert.equal(bootAdmin.isAdmin, true);
+
+  // Admin uploads custom image for subA only
+  const adminForm = new FormData();
+  adminForm.append('image', new Blob([TINY_PNG], { type: 'image/png' }), 'custom-subcat.png');
+  const putRes = await fetch(`${baseUrl}/api/admin/subcategories/${subA.id}`, {
+    method: 'PUT',
+    headers: { Cookie: adminCookie },
+    body: adminForm
+  });
+  assert.equal(putRes.status, 200);
+  const putJson = await putRes.json();
+  assert.ok(putJson.ok);
+  assert.match(putJson.image_url, /^\/uploads\/subcategories\/.+\.png$/);
+
+  // Persist check & isolation check
+  const bootAfterSave = await (await fetch(`${baseUrl}/api/public/bootstrap`)).json();
+  const savedSubA = bootAfterSave.categories[0].subcategories.find((s) => s.id === subA.id);
+  const untouchedSubB = bootAfterSave.categories[0].subcategories.find((s) => s.id === subB.id);
+  assert.equal(savedSubA.image_url, putJson.image_url);
+  assert.equal(untouchedSubB.image_url, originalSubBImg);
+
+  // Uploaded image is publicly readable
+  const imgCheck = await fetch(`${baseUrl}${putJson.image_url}`);
+  assert.equal(imgCheck.status, 200);
+
+  // Admin resets subA back to default
+  const resetRes = await fetch(`${baseUrl}/api/admin/subcategories/${subA.id}/image`, {
+    method: 'DELETE',
+    headers: { Cookie: adminCookie }
+  });
+  assert.equal(resetRes.status, 200);
+
+  const bootAfterReset = await (await fetch(`${baseUrl}/api/public/bootstrap`)).json();
+  const resetSubA = bootAfterReset.categories[0].subcategories.find((s) => s.id === subA.id);
+  assert.equal(resetSubA.image_url, '');
+});
+
+test('7. Dedicated /search-results route serves public index shell', async () => {
+  const res = await fetch(`${baseUrl}/search-results?category=Footwear`);
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  assert.match(html, /id="directory"/);
+  assert.match(html, /id="clearFiltersQuickBtn"/);
+});
+
+test('8. Strict 3-category & 3-subcategory limit across Email, WhatsApp, and Phone', async () => {
+  const boot = await (await fetch(`${baseUrl}/api/public/bootstrap`)).json();
+  const c1 = boot.categories[0];
+  const c2 = boot.categories[1];
+  const c3 = boot.categories[2];
+  const c4 = boot.categories[3];
+  const s1 = c1.subcategories[0];
+  const s2 = c2.subcategories[0];
+  const s3 = c3.subcategories[0];
+  const s4 = c4.subcategories[0];
+
+  const districts = await (await fetch(`${baseUrl}/api/public/locations/districts?provinceId=${boot.provinces[0].id}`)).json();
+  const dsDivs = await (await fetch(`${baseUrl}/api/public/locations/ds-divisions?districtId=${districts[0].id}`)).json();
+  const towns = await (await fetch(`${baseUrl}/api/public/locations/towns?dsDivisionId=${dsDivs[0].id}`)).json();
+
+  const buildRegForm = (overrides = {}) => {
+    const fd = new FormData();
+    const defaults = {
+      owner_name: 'Limit Tester',
+      business_name: 'Limit Biz',
+      phone: '0778889999',
+      whatsapp: '0771234567',
+      email: 'limitowner@example.com',
+      owner_password: 'OwnerPass#2026',
+      description: 'Testing category and subcategory limits',
+      province_id: String(boot.provinces[0].id),
+      district_id: String(districts[0].id),
+      ds_division_id: String(dsDivs[0].id),
+      town_id: String(towns[0].id),
+      full_address: '10 Main Street, Colombo',
+      google_maps_location: '6.9271, 79.8612',
+      category_id: String(c1.id),
+      category_ids: JSON.stringify([c1.id, c2.id, c3.id]),
+      subcategory_id: String(s1.id),
+      subcategory_ids: JSON.stringify([s1.id, s2.id, s3.id])
+    };
+    for (const [k, v] of Object.entries({ ...defaults, ...overrides })) {
+      fd.append(k, v);
+    }
+    fd.append('logo', new Blob([TINY_PNG], { type: 'image/png' }), 'logo.png');
+    fd.append('photo1', new Blob([TINY_PNG], { type: 'image/png' }), 'p1.png');
+    fd.append('photo2', new Blob([TINY_PNG], { type: 'image/png' }), 'p2.png');
+    return fd;
+  };
+
+  // Direct API attempt with 4 categories -> rejected
+  const fourCatRes = await fetch(`${baseUrl}/api/public/businesses/register`, {
+    method: 'POST',
+    body: buildRegForm({
+      email: 'fourcats@example.com',
+      phone: '0711111111',
+      whatsapp: '0711111111',
+      category_ids: JSON.stringify([c1.id, c2.id, c3.id, c4.id]),
+      subcategory_ids: JSON.stringify([s1.id])
+    })
+  });
+  assert.equal(fourCatRes.status, 400);
+  const fourCatJson = await fourCatRes.json();
+  assert.equal(fourCatJson.error, 'MAX_CATEGORIES_EXCEEDED');
+
+  // Direct API attempt with 4 subcategories -> rejected
+  const fourSubRes = await fetch(`${baseUrl}/api/public/businesses/register`, {
+    method: 'POST',
+    body: buildRegForm({
+      email: 'foursubs@example.com',
+      phone: '0712222222',
+      whatsapp: '0712222222',
+      category_ids: JSON.stringify([c1.id, c2.id]),
+      subcategory_ids: JSON.stringify([
+        c1.subcategories[0].id,
+        c1.subcategories[1].id,
+        c1.subcategories[2].id,
+        c2.subcategories[0].id
+      ])
+    })
+  });
+  assert.equal(fourSubRes.status, 400);
+  const fourSubJson = await fourSubRes.json();
+  assert.equal(fourSubJson.error, 'MAX_SUBCATEGORIES_EXCEEDED');
+
+  // Direct API attempt with unrelated subcategory -> rejected
+  const badSubRes = await fetch(`${baseUrl}/api/public/businesses/register`, {
+    method: 'POST',
+    body: buildRegForm({
+      email: 'badsub@example.com',
+      phone: '0713333333',
+      whatsapp: '0713333333',
+      category_ids: JSON.stringify([c1.id]),
+      subcategory_ids: JSON.stringify([s4.id])
+    })
+  });
+  assert.equal(badSubRes.status, 400);
+  assert.equal((await badSubRes.json()).error, 'INVALID_SUBCATEGORY');
+
+  // Valid registration with 3 categories + 3 subcategories -> succeeds
+  const validRes = await fetch(`${baseUrl}/api/public/businesses/register`, {
+    method: 'POST',
+    body: buildRegForm()
+  });
+  assert.equal(validRes.status, 201);
+  const validJson = await validRes.json();
+  const bizId = validJson.id;
+
+  // Attempt 4th category using SAME EMAIL (different phone & whatsapp) -> blocked
+  const bypassEmailRes = await fetch(`${baseUrl}/api/public/businesses/register`, {
+    method: 'POST',
+    body: buildRegForm({
+      business_name: 'Bypass Email Biz',
+      email: 'LIMITOWNER@example.com',
+      phone: '0720000001',
+      whatsapp: '0720000001',
+      category_id: String(c4.id),
+      category_ids: JSON.stringify([c4.id]),
+      subcategory_id: String(s4.id),
+      subcategory_ids: JSON.stringify([s4.id])
+    })
+  });
+  assert.equal(bypassEmailRes.status, 400);
+  assert.equal((await bypassEmailRes.json()).error, 'MAX_CATEGORIES_EXCEEDED');
+
+  // Attempt 4th category using SAME WHATSAPP (+94771234567, different email & phone) -> blocked
+  const bypassWaRes = await fetch(`${baseUrl}/api/public/businesses/register`, {
+    method: 'POST',
+    body: buildRegForm({
+      business_name: 'Bypass WA Biz',
+      email: 'other1@example.com',
+      phone: '0720000002',
+      whatsapp: '+94771234567',
+      category_id: String(c4.id),
+      category_ids: JSON.stringify([c4.id]),
+      subcategory_id: String(s4.id),
+      subcategory_ids: JSON.stringify([s4.id])
+    })
+  });
+  assert.equal(bypassWaRes.status, 400);
+  assert.equal((await bypassWaRes.json()).error, 'MAX_CATEGORIES_EXCEEDED');
+
+  // Attempt 4th category using SAME PHONE (0778889999, different email & whatsapp) -> blocked
+  const bypassPhoneRes = await fetch(`${baseUrl}/api/public/businesses/register`, {
+    method: 'POST',
+    body: buildRegForm({
+      business_name: 'Bypass Phone Biz',
+      email: 'other2@example.com',
+      phone: '+94 77 888 9999',
+      whatsapp: '0720000003',
+      category_id: String(c4.id),
+      category_ids: JSON.stringify([c4.id]),
+      subcategory_id: String(s4.id),
+      subcategory_ids: JSON.stringify([s4.id])
+    })
+  });
+  assert.equal(bypassPhoneRes.status, 400);
+  assert.equal((await bypassPhoneRes.json()).error, 'MAX_CATEGORIES_EXCEEDED');
+
+  // Owner Portal login -> remove 1 category & subcategory, then replace with c4 / s4
+  const ownerLoginRes = await fetch(`${baseUrl}/api/owner/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ identifier: '0771234567', password: 'OwnerPass#2026' })
+  });
+  assert.equal(ownerLoginRes.status, 200);
+  const ownerCookie = extractCookie(ownerLoginRes, 'atozlk_owner_session');
+
+  const ownerMe = await (await fetch(`${baseUrl}/api/owner/me`, { headers: { Cookie: ownerCookie } })).json();
+  assert.equal(ownerMe.identityLimits.maxCategories, 3);
+  assert.equal(ownerMe.identityLimits.usedCategoryIds.length, 3);
+
+  // Attempting 4 via Owner API -> rejected
+  const ownerExceedRes = await fetch(`${baseUrl}/api/owner/businesses/${bizId}/categories`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Cookie: ownerCookie },
+    body: JSON.stringify({ category_ids: [c1.id, c2.id, c3.id, c4.id], subcategory_ids: [s1.id] })
+  });
+  assert.equal(ownerExceedRes.status, 400);
+  assert.equal((await ownerExceedRes.json()).error, 'MAX_CATEGORIES_EXCEEDED');
+
+  // Remove c3 & s3, replace with c4 & s4 -> allowed (still 3 / 3)
+  const ownerReplaceRes = await fetch(`${baseUrl}/api/owner/businesses/${bizId}/categories`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Cookie: ownerCookie },
+    body: JSON.stringify({ category_ids: [c1.id, c2.id, c4.id], subcategory_ids: [s1.id, s2.id, s4.id] })
+  });
+  assert.equal(ownerReplaceRes.status, 200);
+  const ownerReplaceJson = await ownerReplaceRes.json();
+  assert.deepEqual(ownerReplaceJson.business.category_ids, [c1.id, c2.id, c4.id]);
+  assert.deepEqual(ownerReplaceJson.business.subcategory_ids, [s1.id, s2.id, s4.id]);
+
+  // Existing legacy >3 records preserved without deletion
+  const db = getDb();
+  const c5 = boot.categories[4];
+  db.prepare('INSERT OR IGNORE INTO business_categories (business_id, category_id, sort_order) VALUES (?, ?, 99)').run(bizId, c5.id);
+  const countAfterDirectInsert = db.prepare('SELECT COUNT(*) AS c FROM business_categories WHERE business_id = ?').get(bizId).c;
+  assert.equal(countAfterDirectInsert, 4);
+});

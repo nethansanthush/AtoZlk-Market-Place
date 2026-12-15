@@ -15,6 +15,22 @@
     locations: null
   };
 
+  function formatAdminCategories(b) {
+    const cats = Array.isArray(b?.categories) ? b.categories : [];
+    if (cats.length > 0) {
+      return cats.map((c) => c?.name_en).filter(Boolean).join(', ') || b?.category_en || '-';
+    }
+    return b?.category_en || '-';
+  }
+
+  function formatAdminSubcategories(b) {
+    const subs = Array.isArray(b?.subcategories) ? b.subcategories : [];
+    if (subs.length > 0) {
+      return subs.map((s) => s?.name_en).filter(Boolean).join(', ') || b?.subcategory_en || '';
+    }
+    return b?.subcategory_en || '';
+  }
+
   function showAuthAlert(type, msg) {
     const el = document.getElementById('authAlert');
     el.innerHTML = msg ? `<div class="alert alert-${type}">${escapeHtml(msg)}</div>` : '';
@@ -138,14 +154,14 @@
           <table>
             <thead><tr><th>Business</th><th>Owner</th><th>Category</th><th>District</th><th>Status</th></tr></thead>
             <tbody>
-              ${data.recentBusinesses
+              ${(data.recentBusinesses || [])
                 .map(
                   (b) => `
                 <tr>
                   <td><strong>${escapeHtml(b.business_name)}</strong></td>
                   <td>${escapeHtml(b.owner_name)} (${escapeHtml(b.phone)})</td>
-                  <td>${escapeHtml(b.category_en)}</td>
-                  <td>${escapeHtml(b.district_en)}</td>
+                  <td>${escapeHtml(formatAdminCategories(b))}</td>
+                  <td>${escapeHtml(b.district_en || '-')}</td>
                   <td><span class="status-pill status-${b.status}">${escapeHtml(t(`status_${b.status}`))}</span></td>
                 </tr>
               `
@@ -192,7 +208,7 @@
                     <small>${escapeHtml(b.owner_name)}</small><br>
                     <small style="color:var(--muted);">${escapeHtml(b.description)}</small>
                   </td>
-                  <td>${escapeHtml(b.category_en)}<br><small>${escapeHtml(b.town_en)}, ${escapeHtml(b.district_en)}</small></td>
+                  <td>${escapeHtml(formatAdminCategories(b))}${formatAdminSubcategories(b) ? `<br><small>${escapeHtml(formatAdminSubcategories(b))}</small>` : ''}<br><small>${escapeHtml(b.town_en || '-')}, ${escapeHtml(b.district_en || '-')}</small></td>
                   <td>📞 ${escapeHtml(b.phone)}<br>💬 ${escapeHtml(b.whatsapp)}<br>✉️ ${escapeHtml(b.email)}</td>
                   <td>
                     <div class="btn-row">
@@ -320,8 +336,16 @@
     const drawRows = (rows) => {
       const tbody = document.getElementById('admBizTbody');
       tbody.innerHTML = rows
-        .map(
-          (b) => `
+        .map((b) => {
+          const catNames =
+          Array.isArray(b.categories) && b.categories.length > 0
+            ? b.categories.map((c) => c.name_en).join(', ')
+            : b.category_en;
+        const subNames =
+          Array.isArray(b.subcategories) && b.subcategories.length > 0
+            ? b.subcategories.map((s) => s.name_en).join(', ')
+            : b.subcategory_en || '';
+        return `
         <tr>
           <td>
             <img src="${escapeHtml(b.logo_url)}" class="thumb-sm" data-preview-img="${escapeHtml(b.logo_url)}">
@@ -330,7 +354,7 @@
             <strong>${escapeHtml(b.business_name)}</strong><br>
             <small>${escapeHtml(b.owner_name)} • ${escapeHtml(b.phone)}</small>
           </td>
-          <td>${escapeHtml(b.category_en)}<br><small>${escapeHtml(b.town_en)}, ${escapeHtml(b.district_en)}</small></td>
+          <td>${escapeHtml(formatAdminCategories(b))}${formatAdminSubcategories(b) ? `<br><small>${escapeHtml(formatAdminSubcategories(b))}</small>` : ''}<br><small>${escapeHtml(b.town_en || '-')}, ${escapeHtml(b.district_en || '-')}</small></td>
           <td><span class="status-pill status-${b.status}">${escapeHtml(t(`status_${b.status}`))}</span></td>
           <td>
             <button type="button" class="btn btn-sm ${b.is_featured ? 'btn-accent' : 'btn-outline'}" data-toggle-feat="${b.id}" data-curr="${b.is_featured}">
@@ -348,8 +372,8 @@
             </div>
           </td>
         </tr>
-      `
-        )
+      `;
+      })
         .join('');
 
       wirePreviewClicks();
@@ -393,14 +417,29 @@
   }
 
   async function openEditBusinessModal(id) {
+    if (!Array.isArray(state.categories) || state.categories.length === 0) {
+      const catData = await request('/api/admin/categories');
+      state.categories = Array.isArray(catData.categories) ? catData.categories : [];
+      state.subcategories = Array.isArray(catData.subcategories) ? catData.subcategories : [];
+    }
     const biz = await request(`/api/admin/businesses/${id}`);
-    const catOpts = state.categories
-      .map((c) => `<option value="${c.id}" ${c.id === biz.category_id ? 'selected' : ''}>${escapeHtml(c.name_en)}</option>`)
+    const bizCatIds = Array.isArray(biz.category_ids) ? biz.category_ids : [];
+    const bizSubIds = Array.isArray(biz.subcategory_ids) ? biz.subcategory_ids : [];
+    let selectedCatIds = Array.from(
+      new Set((bizCatIds.length ? bizCatIds : biz.category_id ? [biz.category_id] : []).map(Number).filter(Boolean))
+    );
+    let selectedSubIds = Array.from(
+      new Set((bizSubIds.length ? bizSubIds : biz.subcategory_id ? [biz.subcategory_id] : []).map(Number).filter(Boolean))
+    );
+
+    const catOpts = (state.categories || [])
+      .map((c) => `<option value="${c.id}">${escapeHtml(c.name_en)}</option>`)
       .join('');
 
     openAdminModal(
-      `Edit: ${biz.business_name}`,
+      `Edit: ${biz.business_name || ''}`,
       `
+      <div id="editBizAlert"></div>
       <form id="editBizForm" enctype="multipart/form-data">
         <div class="form-grid-2">
           <div class="form-group"><label>Business Name</label><input type="text" name="business_name" class="form-control" value="${escapeHtml(biz.business_name)}" required></div>
@@ -408,7 +447,18 @@
           <div class="form-group"><label>Phone</label><input type="text" name="phone" class="form-control" value="${escapeHtml(biz.phone)}" required></div>
           <div class="form-group"><label>WhatsApp</label><input type="text" name="whatsapp" class="form-control" value="${escapeHtml(biz.whatsapp)}" required></div>
           <div class="form-group"><label>Email</label><input type="email" name="email" class="form-control" value="${escapeHtml(biz.email)}" required></div>
-          <div class="form-group"><label>Category</label><select name="category_id" class="form-select">${catOpts}</select></div>
+          <div class="form-group">
+            <label id="admEditCatLabel">Categories (${selectedCatIds.length} selected)</label>
+            <div style="display:flex;gap:6px;">
+              <select id="admEditCatAdd" class="form-select"><option value="">Add / select category...</option>${catOpts}</select>
+            </div>
+            <div id="admEditCatTags" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
+          </div>
+          <div class="form-group full">
+            <label id="admEditSubLabel">Subcategories (${selectedSubIds.length} selected)</label>
+            <select id="admEditSubAdd" class="form-select"><option value="">Add / select subcategory...</option></select>
+            <div id="admEditSubTags" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
+          </div>
           <div class="form-group full"><label>Description</label><textarea name="description" rows="3" class="form-textarea">${escapeHtml(biz.description)}</textarea></div>
           <div class="form-group full"><label>Full Address</label><input type="text" name="full_address" class="form-control" value="${escapeHtml(biz.full_address)}"></div>
           <div class="form-group"><label>Google Maps Link</label><input type="text" name="google_maps_url" class="form-control" value="${escapeHtml(biz.google_maps_url)}"></div>
@@ -424,11 +474,97 @@
     `
     );
 
+    const renderAdminEditCatTags = () => {
+      const catTags = document.getElementById('admEditCatTags');
+      const subSel = document.getElementById('admEditSubAdd');
+      const subTags = document.getElementById('admEditSubTags');
+      const catLabel = document.getElementById('admEditCatLabel');
+      const subLabel = document.getElementById('admEditSubLabel');
+      if (!catTags || !subSel || !subTags) return;
+      if (catLabel) catLabel.textContent = `Categories (${selectedCatIds.length} selected)`;
+      if (subLabel) subLabel.textContent = `Subcategories (${selectedSubIds.length} selected)`;
+
+      catTags.innerHTML = selectedCatIds
+        .map((cid) => {
+          const cat = (state.categories || []).find((c) => Number(c.id) === cid);
+          return cat
+            ? `<span class="status-pill status-approved" style="display:inline-flex;align-items:center;gap:6px;">${escapeHtml(cat.name_en)}<button type="button" data-adm-rm-cat="${cid}" style="border:none;background:none;color:inherit;cursor:pointer;font-weight:800;">&times;</button></span>`
+            : '';
+        })
+        .join('');
+
+      catTags.querySelectorAll('[data-adm-rm-cat]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const rmId = Number(btn.getAttribute('data-adm-rm-cat'));
+          if (selectedCatIds.length <= 1) return;
+          selectedCatIds = selectedCatIds.filter((c) => c !== rmId);
+          selectedSubIds = selectedSubIds.filter((sid) => {
+            const subObj = (state.subcategories || []).find((s) => Number(s.id) === sid);
+            return subObj && selectedCatIds.includes(Number(subObj.category_id));
+          });
+          renderAdminEditCatTags();
+        });
+      });
+
+      const subOpts = (state.subcategories || [])
+        .filter((s) => selectedCatIds.includes(Number(s.category_id)) && !selectedSubIds.includes(Number(s.id)))
+        .map((s) => `<option value="${s.id}">${escapeHtml(s.name_en)}</option>`)
+        .join('');
+      subSel.innerHTML = `<option value="">Add / select subcategory...</option>${subOpts}`;
+
+      subTags.innerHTML = selectedSubIds
+        .map((sid) => {
+          const subObj = (state.subcategories || []).find((s) => Number(s.id) === sid);
+          return subObj
+            ? `<span class="status-pill status-pending" style="display:inline-flex;align-items:center;gap:6px;">${escapeHtml(subObj.name_en)}<button type="button" data-adm-rm-sub="${sid}" style="border:none;background:none;color:inherit;cursor:pointer;font-weight:800;">&times;</button></span>`
+            : '';
+        })
+        .join('');
+
+      subTags.querySelectorAll('[data-adm-rm-sub]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const rmId = Number(btn.getAttribute('data-adm-rm-sub'));
+          selectedSubIds = selectedSubIds.filter((s) => s !== rmId);
+          renderAdminEditCatTags();
+        });
+      });
+    };
+
+    renderAdminEditCatTags();
+
+    document.getElementById('admEditCatAdd')?.addEventListener('change', (e) => {
+      const cid = Number(e.target.value);
+      if (cid && !selectedCatIds.includes(cid)) {
+        selectedCatIds.push(cid);
+        renderAdminEditCatTags();
+      }
+      e.target.value = '';
+    });
+
+    document.getElementById('admEditSubAdd')?.addEventListener('change', (e) => {
+      const sid = Number(e.target.value);
+      if (sid && !selectedSubIds.includes(sid)) {
+        selectedSubIds.push(sid);
+        renderAdminEditCatTags();
+      }
+      e.target.value = '';
+    });
+
     document.getElementById('editBizForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      await request(`/api/admin/businesses/${id}`, { method: 'PUT', body: new FormData(e.target) });
-      closeAdminModal();
-      await renderBusinesses();
+      try {
+        const fd = new FormData(e.target);
+        fd.set('category_id', String(selectedCatIds[0] || biz.category_id || ''));
+        fd.set('category_ids', JSON.stringify(selectedCatIds));
+        fd.set('subcategory_id', selectedSubIds[0] ? String(selectedSubIds[0]) : '');
+        fd.set('subcategory_ids', JSON.stringify(selectedSubIds));
+        await request(`/api/admin/businesses/${id}`, { method: 'PUT', body: fd });
+        closeAdminModal();
+        await renderBusinesses();
+      } catch (err) {
+        const alertEl = document.getElementById('editBizAlert');
+        if (alertEl) alertEl.innerHTML = `<div class="alert alert-error">${escapeHtml(translateError(err))}</div>`;
+      }
     });
   }
 
@@ -1437,5 +1573,14 @@
     }
   }
 
-  init();
+  init().catch((err) => {
+    console.error('Admin init failed:', err);
+    try {
+      showAuthView('login');
+      showAuthAlert('error', translateError(err));
+    } catch {
+      const auth = document.getElementById('authScreen');
+      if (auth) auth.style.display = 'grid';
+    }
+  });
 })();

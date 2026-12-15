@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg-stationery--school-books-supplies" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0369a1" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#131922"/>
+      <stop offset="100%" stop-color="#0b0e13"/>
+    </linearGradient>
+    <radialGradient id="glow-stationery--school-books-supplies" cx="50%" cy="45%" r="52%">
+      <stop offset="0%" stop-color="#0369a1" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#0369a1" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-stationery--school-books-supplies)"/>
+  <circle cx="200" cy="190" r="150" fill="url(#glow-stationery--school-books-supplies)"/>
+  
+    <g transform="translate(75,80)">
+      <rect x="24" y="142" width="196" height="44" rx="8" fill="#16a34a" stroke="#fff" stroke-width="4"/>
+      <rect x="38" y="94" width="184" height="44" rx="8" fill="#2563eb" stroke="#fff" stroke-width="4"/>
+      <rect x="28" y="46" width="176" height="44" rx="8" fill="#f59e0b" stroke="#fff" stroke-width="4"/>
+      <rect x="212" y="34" width="22" height="162" rx="4" fill="#facc15" stroke="#fff" stroke-width="3"/>
+      <polygon points="212,196 234,196 223,222" fill="#fed7aa"/>
+    </g>
+</svg>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg-furniture--mattresses-bedding" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#78350f" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#131922"/>
+      <stop offset="100%" stop-color="#0b0e13"/>
+    </linearGradient>
+    <radialGradient id="glow-furniture--mattresses-bedding" cx="50%" cy="45%" r="52%">
+      <stop offset="0%" stop-color="#78350f" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#78350f" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-furniture--mattresses-bedding)"/>
+  <circle cx="200" cy="190" r="150" fill="url(#glow-furniture--mattresses-bedding)"/>
+  
+    <g transform="translate(65,95)">
+      <rect x="28" y="42" width="22" height="132" rx="6" fill="#475569"/>
+      <rect x="220" y="78" width="22" height="96" rx="6" fill="#475569"/>
+      <rect x="50" y="96" width="170" height="48" rx="10" fill="#f8fafc" stroke="#38bdf8" stroke-width="4"/>
+      <rect x="58" y="66" width="52" height="30" rx="10" fill="#cbd5e1"/>
+      <rect x="50" y="144" width="170" height="22" fill="#334155"/>
+    </g>
+</svg>

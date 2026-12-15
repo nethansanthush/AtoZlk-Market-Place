@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg-handicrafts--batik-handloom" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#9a3412" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#131922"/>
+      <stop offset="100%" stop-color="#0b0e13"/>
+    </linearGradient>
+    <radialGradient id="glow-handicrafts--batik-handloom" cx="50%" cy="45%" r="52%">
+      <stop offset="0%" stop-color="#9a3412" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#9a3412" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-handicrafts--batik-handloom)"/>
+  <circle cx="200" cy="190" r="150" fill="url(#glow-handicrafts--batik-handloom)"/>
+  
+    <g transform="translate(75,75)">
+      <rect x="30" y="30" width="190" height="190" rx="18" fill="#7c2d12" stroke="#fbbf24" stroke-width="5"/>
+      <circle cx="125" cy="125" r="56" fill="none" stroke="#f59e0b" stroke-width="8" stroke-dasharray="18 10"/>
+      <polygon points="125,74 176,125 125,176 74,125" fill="#ea580c" stroke="#fde68a" stroke-width="4"/>
+      <circle cx="125" cy="125" r="18" fill="#fde047"/>
+    </g>
+</svg>

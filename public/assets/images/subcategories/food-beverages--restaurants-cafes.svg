@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="bg-food-beverages--restaurants-cafes" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#dc2626" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#131922"/>
+      <stop offset="100%" stop-color="#0b0e13"/>
+    </linearGradient>
+    <radialGradient id="glow-food-beverages--restaurants-cafes" cx="50%" cy="45%" r="52%">
+      <stop offset="0%" stop-color="#dc2626" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#dc2626" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#bg-food-beverages--restaurants-cafes)"/>
+  <circle cx="200" cy="190" r="150" fill="url(#glow-food-beverages--restaurants-cafes)"/>
+  
+    <g transform="translate(75,75)">
+      <path d="M40 128 L210 128 Q204 214 125 214 Q46 214 40 128 Z" fill="#f8fafc" stroke="#ef4444" stroke-width="5"/>
+      <circle cx="125" cy="116" r="56" fill="#f59e0b" opacity="0.2"/>
+      <line x1="88" y1="54" x2="72" y2="122" stroke="#cbd5e1" stroke-width="8" stroke-linecap="round"/>
+      <line x1="162" y1="54" x2="178" y2="122" stroke="#cbd5e1" stroke-width="8" stroke-linecap="round"/>
+      <path d="M98 84 Q108 64 98 46 M125 80 Q135 60 125 42 M152 84 Q162 64 152 46" stroke="#fbbf24" stroke-width="5" fill="none" stroke-linecap="round"/>
+    </g>
+</svg>

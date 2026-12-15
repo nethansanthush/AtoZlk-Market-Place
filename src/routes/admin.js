@@ -23,6 +23,7 @@ const {
   requireAdmin,
   createRateLimiter
 } = require('../middleware/auth');
+const { parseIdList, saveBusinessCategories, attachBusinessCategoryDetails } = require('../utils/businessCategories');
 
 const router = express.Router();
 
@@ -187,17 +188,20 @@ router.get('/dashboard', (_req, res) => {
     pendingNotifications: db.prepare("SELECT COUNT(*) AS c FROM notifications WHERE status = 'pending'").get().c
   };
 
-  const recentBusinesses = db
+  const recentBusinessesRaw = db
     .prepare(`
       SELECT b.id, b.business_name, b.owner_name, b.phone, b.status, b.created_at,
-             c.name_en AS category_en, d.name_en AS district_en
+             b.category_id, b.subcategory_id,
+             c.name_en AS category_en, sc.name_en AS subcategory_en, d.name_en AS district_en
       FROM businesses b
-      JOIN categories c ON c.id = b.category_id
-      JOIN districts d ON d.id = b.district_id
+      LEFT JOIN categories c ON c.id = b.category_id
+      LEFT JOIN subcategories sc ON sc.id = b.subcategory_id
+      LEFT JOIN districts d ON d.id = b.district_id
       ORDER BY b.created_at DESC, b.id DESC
       LIMIT 8
     `)
     .all();
+  const recentBusinesses = attachBusinessCategoryDetails(db, recentBusinessesRaw);
 
   const recentImageRequests = db
     .prepare(`
@@ -226,8 +230,11 @@ router.get('/businesses', (req, res) => {
     params.push(status);
   }
   if (Number(categoryId)) {
-    where.push('b.category_id = ?');
-    params.push(Number(categoryId));
+    const cid = Number(categoryId);
+    where.push(
+      '(b.category_id = ? OR EXISTS (SELECT 1 FROM business_categories bc WHERE bc.business_id = b.id AND bc.category_id = ?))'
+    );
+    params.push(cid, cid);
   }
   if (featured === '1') {
     where.push('b.is_featured = 1');
@@ -248,18 +255,18 @@ router.get('/businesses', (req, res) => {
              c.name_en AS category_en, sc.name_en AS subcategory_en,
              p.name_en AS province_en, d.name_en AS district_en, ds.name_en AS ds_division_en, t.name_en AS town_en
       FROM businesses b
-      JOIN categories c ON c.id = b.category_id
+      LEFT JOIN categories c ON c.id = b.category_id
       LEFT JOIN subcategories sc ON sc.id = b.subcategory_id
-      JOIN provinces p ON p.id = b.province_id
-      JOIN districts d ON d.id = b.district_id
-      JOIN ds_divisions ds ON ds.id = b.ds_division_id
-      JOIN towns t ON t.id = b.town_id
+      LEFT JOIN provinces p ON p.id = b.province_id
+      LEFT JOIN districts d ON d.id = b.district_id
+      LEFT JOIN ds_divisions ds ON ds.id = b.ds_division_id
+      LEFT JOIN towns t ON t.id = b.town_id
       WHERE ${where.join(' AND ')}
       ORDER BY CASE b.status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END, b.created_at DESC, b.id DESC
     `)
     .all(...params);
 
-  res.json(rows);
+  res.json(attachBusinessCategoryDetails(db, rows));
 });
 
 router.get('/businesses/:id', (req, res) => {
@@ -270,13 +277,22 @@ router.get('/businesses/:id', (req, res) => {
              b.business_name, b.description, b.province_id, b.district_id, b.ds_division_id, b.town_id,
              b.full_address, b.google_maps_url, b.website_url, b.logo_url, b.photo1_url, b.photo2_url,
              b.status, b.rejection_reason, b.is_featured, b.featured_order, b.featured_image_url,
-             b.views_count, b.created_at, b.updated_at, b.approved_at
-      FROM businesses b WHERE b.id = ?
+             b.views_count, b.created_at, b.updated_at, b.approved_at,
+             c.name_en AS category_en, sc.name_en AS subcategory_en,
+             p.name_en AS province_en, d.name_en AS district_en, ds.name_en AS ds_division_en, t.name_en AS town_en
+      FROM businesses b
+      LEFT JOIN categories c ON c.id = b.category_id
+      LEFT JOIN subcategories sc ON sc.id = b.subcategory_id
+      LEFT JOIN provinces p ON p.id = b.province_id
+      LEFT JOIN districts d ON d.id = b.district_id
+      LEFT JOIN ds_divisions ds ON ds.id = b.ds_division_id
+      LEFT JOIN towns t ON t.id = b.town_id
+      WHERE b.id = ?
     `)
     .get(Number(req.params.id));
 
   if (!row) return res.status(404).json({ error: 'BUSINESS_NOT_FOUND', message: 'Business not found.' });
-  res.json(row);
+  res.json(attachBusinessCategoryDetails(db, [row])[0]);
 });
 
 router.put(
@@ -355,6 +371,42 @@ router.put(
       featuredImageUrl,
       id
     );
+
+    if (
+      b.category_ids !== undefined ||
+      b.subcategory_ids !== undefined ||
+      b.category_id !== undefined ||
+      b.subcategory_id !== undefined
+    ) {
+      const existingCats = db
+        .prepare('SELECT category_id FROM business_categories WHERE business_id = ? ORDER BY sort_order ASC, id ASC')
+        .all(id)
+        .map((r) => r.category_id);
+      const existingSubs = db
+        .prepare('SELECT subcategory_id FROM business_subcategories WHERE business_id = ? ORDER BY sort_order ASC, id ASC')
+        .all(id)
+        .map((r) => r.subcategory_id);
+
+      const nextCats =
+        b.category_ids !== undefined || b.category_id !== undefined
+          ? parseIdList(b.category_id, b.category_ids)
+          : existingCats.length > 0
+            ? existingCats
+            : [existing.category_id];
+      const nextSubs =
+        b.subcategory_ids !== undefined || b.subcategory_id !== undefined
+          ? parseIdList(b.subcategory_id, b.subcategory_ids)
+          : existingSubs;
+
+      if (nextCats.length > 0) {
+        const catSet = new Set(nextCats);
+        const alignedSubs = nextSubs.filter((sid) => {
+          const sRow = db.prepare('SELECT category_id FROM subcategories WHERE id = ?').get(sid);
+          return sRow && catSet.has(sRow.category_id);
+        });
+        saveBusinessCategories(db, id, nextCats, alignedSubs);
+      }
+    }
 
     res.json({ ok: true });
   }
@@ -693,6 +745,9 @@ router.post('/subcategories', subcategoryUploader.single('image'), (req, res) =>
 router.put('/subcategories/:id', subcategoryUploader.single('image'), (req, res) => {
   const db = getDb();
   const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: 'INVALID_ID', message: 'Invalid subcategory ID.' });
+  }
   const sub = db.prepare('SELECT * FROM subcategories WHERE id = ?').get(id);
   if (!sub) return res.status(404).json({ error: 'NOT_FOUND', message: 'Subcategory not found.' });
 
@@ -723,6 +778,9 @@ router.put('/subcategories/:id', subcategoryUploader.single('image'), (req, res)
 router.delete('/subcategories/:id/image', (req, res) => {
   const db = getDb();
   const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: 'INVALID_ID', message: 'Invalid subcategory ID.' });
+  }
   const sub = db.prepare('SELECT * FROM subcategories WHERE id = ?').get(id);
   if (!sub) return res.status(404).json({ error: 'NOT_FOUND', message: 'Subcategory not found.' });
 
