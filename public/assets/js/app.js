@@ -11,6 +11,10 @@
     directoryBusinesses: [],
     adminContact: null,
     selectedHeroIdx: 0,
+    heroTimerId: null,
+    heroKeyHandler: null,
+    heroMouseMoveHandler: null,
+    heroMouseUpHandler: null,
     isSearchActive: false,
     filterMode: 'none',
     directoryRequestSeq: 0,
@@ -310,45 +314,237 @@
     if (regLocationChain) regLocationChain.refreshLanguage();
   }
 
+  function stopHeroAutoSlide() {
+    if (state.heroTimerId) {
+      clearInterval(state.heroTimerId);
+      state.heroTimerId = null;
+    }
+  }
+
   function renderHero() {
     const heroContainer = document.getElementById('heroContainer');
-    const heroes = state.siteImages.filter((i) => i.section === 'hero');
-    if (state.selectedHeroIdx >= heroes.length) state.selectedHeroIdx = 0;
+    if (!heroContainer) return;
 
-    const activeHero = heroes[state.selectedHeroIdx] || {
-      title_en: 'AtoZlk Market Place',
-      caption_en: t('brand_tagline'),
-      image_url: ''
-    };
+    stopHeroAutoSlide();
+    if (state.heroKeyHandler) {
+      document.removeEventListener('keydown', state.heroKeyHandler);
+      state.heroKeyHandler = null;
+    }
+    if (state.heroMouseMoveHandler) {
+      window.removeEventListener('mousemove', state.heroMouseMoveHandler);
+      state.heroMouseMoveHandler = null;
+    }
+    if (state.heroMouseUpHandler) {
+      window.removeEventListener('mouseup', state.heroMouseUpHandler);
+      state.heroMouseUpHandler = null;
+    }
 
-    const thumbsHtml =
-      heroes.length > 1
-        ? `<div class="hero-sub-thumbs">
-            ${heroes
-              .map(
-                (h, idx) => `
-              <button type="button" class="hero-mini-card" data-hero-idx="${idx}" title="${escapeHtml(localizedField(h, 'title'))}" style="${idx === state.selectedHeroIdx ? 'border:2px solid var(--primary);' : ''}">
-                <img src="${escapeHtml(h.image_url)}" alt="${escapeHtml(localizedField(h, 'title'))}">
-              </button>
-            `
-              )
-              .join('')}
-          </div>`
-        : '';
+    const rawHeroes = state.siteImages.filter((i) => i.section === 'hero' && i.image_url);
+    const slides = rawHeroes.length
+      ? rawHeroes
+      : [{ title_en: 'AtoZlk Market Place', caption_en: t('brand_tagline'), image_url: '' }];
+    const total = slides.length;
+    if (state.selectedHeroIdx >= total || state.selectedHeroIdx < 0) state.selectedHeroIdx = 0;
 
     heroContainer.innerHTML = `
-      <div class="hero-main-media">
-        ${activeHero.image_url ? `<img src="${escapeHtml(activeHero.image_url)}" alt="${escapeHtml(localizedField(activeHero, 'title'))}">` : ''}
+      <div class="hero-carousel" id="heroCarousel" tabindex="0" role="region" aria-roledescription="carousel" aria-label="AtoZlk Hero Gallery">
+        <div class="hero-carousel-track" id="heroCarouselTrack" style="transform: translateX(-${state.selectedHeroIdx * 100}%);">
+          ${slides
+            .map(
+              (h) => `
+            <div class="hero-carousel-slide">
+              ${h.image_url ? `<img src="${escapeHtml(h.image_url)}" alt="${escapeHtml(localizedField(h, 'title') || 'AtoZlk Market Place')}" draggable="false">` : ''}
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+        <button type="button" class="hero-carousel-btn hero-carousel-prev" id="heroPrevBtn" aria-label="Previous image" ${total <= 1 ? 'hidden' : ''}>&#10094;</button>
+        <button type="button" class="hero-carousel-btn hero-carousel-next" id="heroNextBtn" aria-label="Next image" ${total <= 1 ? 'hidden' : ''}>&#10095;</button>
+        <div class="hero-carousel-dots" id="heroCarouselDots" ${total <= 1 ? 'hidden' : ''}>
+          ${slides
+            .map(
+              (h, idx) => `
+            <button type="button" class="hero-carousel-dot ${idx === state.selectedHeroIdx ? 'active' : ''}" data-hero-idx="${idx}" aria-label="${escapeHtml(localizedField(h, 'title') || `Slide ${idx + 1}`)}" aria-pressed="${idx === state.selectedHeroIdx ? 'true' : 'false'}"></button>
+          `
+            )
+            .join('')}
+        </div>
       </div>
-      ${thumbsHtml}
     `;
 
-    heroContainer.querySelectorAll('[data-hero-idx]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.selectedHeroIdx = Number(btn.getAttribute('data-hero-idx')) || 0;
-        renderHero();
+    const carouselEl = document.getElementById('heroCarousel');
+    const trackEl = document.getElementById('heroCarouselTrack');
+    const dots = Array.from(heroContainer.querySelectorAll('.hero-carousel-dot'));
+    if (!carouselEl || !trackEl || total <= 1) return;
+
+    let isHovered = false;
+    let isDragging = false;
+    let dragMode = '';
+    let startX = 0;
+    let startY = 0;
+    let dragDeltaX = 0;
+
+    const applySlidePosition = (offsetPx = 0) => {
+      const basePct = -(state.selectedHeroIdx * 100);
+      trackEl.style.transform = offsetPx
+        ? `translateX(calc(${basePct}% + ${offsetPx}px))`
+        : `translateX(${basePct}%)`;
+    };
+
+    const updateDots = () => {
+      dots.forEach((dot, idx) => {
+        const isActive = idx === state.selectedHeroIdx;
+        dot.classList.toggle('active', isActive);
+        dot.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+      });
+    };
+
+    const startAutoSlide = () => {
+      stopHeroAutoSlide();
+      state.heroTimerId = setInterval(() => {
+        if (!document.body.contains(carouselEl)) {
+          stopHeroAutoSlide();
+          return;
+        }
+        if (isHovered || isDragging || document.hidden) return;
+        state.selectedHeroIdx = (state.selectedHeroIdx + 1) % total;
+        applySlidePosition(0);
+        updateDots();
+      }, 4500);
+    };
+
+    const goToSlide = (nextIdx, userInitiated = false) => {
+      state.selectedHeroIdx = ((nextIdx % total) + total) % total;
+      trackEl.classList.remove('is-dragging');
+      applySlidePosition(0);
+      updateDots();
+      if (userInitiated) startAutoSlide();
+    };
+
+    document.getElementById('heroPrevBtn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      goToSlide(state.selectedHeroIdx - 1, true);
+    });
+
+    document.getElementById('heroNextBtn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      goToSlide(state.selectedHeroIdx + 1, true);
+    });
+
+    dots.forEach((dot) => {
+      dot.addEventListener('click', (e) => {
+        e.stopPropagation();
+        goToSlide(Number(dot.getAttribute('data-hero-idx')) || 0, true);
       });
     });
+
+    carouselEl.addEventListener('mouseenter', () => {
+      isHovered = true;
+    });
+    carouselEl.addEventListener('mouseleave', () => {
+      isHovered = false;
+    });
+
+    // Mouse drag support
+    carouselEl.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      if (e.target.closest('.hero-carousel-btn, .hero-carousel-dot')) return;
+      isDragging = true;
+      dragMode = 'mouse';
+      startX = e.clientX;
+      dragDeltaX = 0;
+      trackEl.classList.add('is-dragging');
+    });
+
+    state.heroMouseMoveHandler = (e) => {
+      if (!isDragging || dragMode !== 'mouse') return;
+      dragDeltaX = e.clientX - startX;
+      applySlidePosition(dragDeltaX);
+    };
+    window.addEventListener('mousemove', state.heroMouseMoveHandler);
+
+    state.heroMouseUpHandler = () => {
+      if (!isDragging || dragMode !== 'mouse') return;
+      isDragging = false;
+      dragMode = '';
+      trackEl.classList.remove('is-dragging');
+      const threshold = Math.min(50, (carouselEl.clientWidth || 400) * 0.14);
+      if (dragDeltaX <= -threshold) {
+        goToSlide(state.selectedHeroIdx + 1, true);
+      } else if (dragDeltaX >= threshold) {
+        goToSlide(state.selectedHeroIdx - 1, true);
+      } else {
+        applySlidePosition(0);
+      }
+      dragDeltaX = 0;
+    };
+    window.addEventListener('mouseup', state.heroMouseUpHandler);
+
+    // Touch swipe support
+    carouselEl.addEventListener(
+      'touchstart',
+      (e) => {
+        if (!e.touches || e.touches.length !== 1) return;
+        if (e.target.closest('.hero-carousel-btn, .hero-carousel-dot')) return;
+        isDragging = true;
+        dragMode = 'touch';
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        dragDeltaX = 0;
+        trackEl.classList.add('is-dragging');
+      },
+      { passive: true }
+    );
+
+    carouselEl.addEventListener(
+      'touchmove',
+      (e) => {
+        if (!isDragging || dragMode !== 'touch' || !e.touches || !e.touches.length) return;
+        const dx = e.touches[0].clientX - startX;
+        const dy = e.touches[0].clientY - startY;
+        if (Math.abs(dy) > Math.abs(dx) && Math.abs(dx) < 12) return;
+        dragDeltaX = dx;
+        applySlidePosition(dragDeltaX);
+      },
+      { passive: true }
+    );
+
+    const endTouchDrag = () => {
+      if (!isDragging || dragMode !== 'touch') return;
+      isDragging = false;
+      dragMode = '';
+      trackEl.classList.remove('is-dragging');
+      const threshold = Math.min(45, (carouselEl.clientWidth || 320) * 0.14);
+      if (dragDeltaX <= -threshold) {
+        goToSlide(state.selectedHeroIdx + 1, true);
+      } else if (dragDeltaX >= threshold) {
+        goToSlide(state.selectedHeroIdx - 1, true);
+      } else {
+        applySlidePosition(0);
+      }
+      dragDeltaX = 0;
+    };
+
+    carouselEl.addEventListener('touchend', endTouchDrag, { passive: true });
+    carouselEl.addEventListener('touchcancel', endTouchDrag, { passive: true });
+
+    // Keyboard Left / Right arrow support (when lightbox/modals/inputs are inactive)
+    state.heroKeyHandler = (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      if (document.getElementById('imageLightbox')?.classList.contains('open')) return;
+      if (document.querySelector('.modal-backdrop.open')) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const focusedInsideHero = carouselEl.contains(document.activeElement);
+      const isHeroInView = carouselEl.getBoundingClientRect().bottom > 80;
+      if (!focusedInsideHero && !isHeroInView) return;
+      e.preventDefault();
+      goToSlide(e.key === 'ArrowRight' ? state.selectedHeroIdx + 1 : state.selectedHeroIdx - 1, true);
+    };
+    document.addEventListener('keydown', state.heroKeyHandler);
+
+    startAutoSlide();
   }
 
   function renderCategories() {
