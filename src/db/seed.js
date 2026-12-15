@@ -202,6 +202,11 @@ function seedDatabase() {
       INSERT OR IGNORE INTO towns (ds_division_id, name_en, name_si, name_ta, sort_order) VALUES (?, ?, ?, ?, ?)
     `);
 
+    // Build valid (ds_division_id, name_en) town set from canonical locationsData so legacy synthetic/misassigned towns can be safely reconciled without orphaned businesses
+    const canonicalTownIdsByName = new Map(); // lowercase name_en -> [{ townId, dsId, distId, provId }]
+    const canonicalTownKeySet = new Set(); // `${dsId}|${name_en}`
+    const getTownRow = db.prepare('SELECT id FROM towns WHERE ds_division_id = ? AND name_en = ?');
+
     locationsData.forEach((prov, pIdx) => {
       insertProvince.run(prov.name_en, prov.name_si, prov.name_ta, pIdx + 1);
       const pRow = getProvince.get(prov.name_en);
@@ -219,10 +224,161 @@ function seedDatabase() {
 
           ds.towns.forEach((townName, tIdx) => {
             insertTown.run(dsRow.id, townName, townName, townName, tIdx + 1);
+            const tRow = getTownRow.get(dsRow.id, townName);
+            if (tRow) {
+              db.prepare('UPDATE towns SET sort_order = ? WHERE id = ?').run(tIdx + 1, tRow.id);
+              canonicalTownKeySet.add(`${dsRow.id}|${townName}`);
+              const lk = townName.toLowerCase();
+              if (!canonicalTownIdsByName.has(lk)) canonicalTownIdsByName.set(lk, []);
+              canonicalTownIdsByName.get(lk).push({
+                townId: tRow.id,
+                dsId: dsRow.id,
+                distId: dRow.id,
+                provId: pRow.id
+              });
+            }
           });
         });
       });
     });
+
+    // Cleanly reconcile any stale/misassigned/synthetic towns from earlier seeds without breaking existing businesses
+    const staleTownAliasMap = {
+      'batapola road': 'batapola',
+      'haburugala east': 'haburugala',
+      'nildandahinna town': 'nildandahinna',
+      'rathgama town': 'rathgama',
+      'kamburupitiya town': 'kamburupitiya',
+      'walasmulla town': 'walasmulla',
+      'alawwa town': 'alawwa',
+      'nikaweratiya town': 'nikaweratiya',
+      'medirigiriya town': 'medirigiriya',
+      'bibile town': 'bibile',
+      'buttala town': 'buttala',
+      'kataragama town': 'kataragama',
+      'thanamalwila town': 'thanamalwila',
+      'eheliyagoda town': 'eheliyagoda',
+      'kuruwita town': 'kuruwita',
+      'kahawatta town': 'kahawatta',
+      'pelmadulla town': 'pelmadulla',
+      'mawanella town': 'mawanella',
+      'rambukkana town': 'rambukkana',
+      'ruwanwella town': 'ruwanwella',
+      'dehiowita town': 'dehiowita',
+      'yatiyantota town': 'yatiyantota',
+      'galle town': 'galle',
+      'jaffna town': 'jaffna',
+      'kattankudy town': 'kattankudy',
+      'eravur town': 'eravur',
+      'uhana town': 'uhana',
+      'pothuvil town': 'pottuvil',
+      'pottuvil': 'pottuvil',
+      'ninthavur town': 'ninthavur',
+      'nintavur': 'ninthavur',
+      'seruvila town': 'seruvila',
+      'mutur town': 'mutur',
+      'welimada town': 'welimada',
+      'hali-ela town': 'hali-ela',
+      'haputale town': 'haputale',
+      'passara town': 'passara',
+      'dankotuwa town': 'dankotuwa',
+      'kalpitiya town': 'kalpitiya',
+      'madampe town': 'madampe',
+      'marawila town': 'marawila',
+      'nattandiya town': 'nattandiya'
+    };
+
+    const allDbTowns = db
+      .prepare(`
+        SELECT t.id, t.ds_division_id, t.name_en, ds.district_id, d.province_id
+        FROM towns t
+        JOIN ds_divisions ds ON ds.id = t.ds_division_id
+        JOIN districts d ON d.id = ds.district_id
+      `)
+      .all();
+
+    for (const row of allDbTowns) {
+      if (canonicalTownKeySet.has(`${row.ds_division_id}|${row.name_en}`)) continue;
+      const lowerName = row.name_en.toLowerCase();
+      const targetNameKey = staleTownAliasMap[lowerName] || lowerName;
+      const candidates = canonicalTownIdsByName.get(targetNameKey) || [];
+      const preferred =
+        candidates.find((c) => c.distId === row.district_id) ||
+        candidates.find((c) => c.provId === row.province_id) ||
+        candidates[0] ||
+        null;
+
+      if (preferred) {
+        db.prepare('UPDATE businesses SET province_id = ?, district_id = ?, ds_division_id = ?, town_id = ? WHERE town_id = ?')
+          .run(preferred.provId, preferred.distId, preferred.dsId, preferred.townId, row.id);
+      }
+
+      const stillUsed = db.prepare('SELECT COUNT(*) AS c FROM businesses WHERE town_id = ?').get(row.id).c;
+      if (stillUsed === 0) {
+        db.prepare('DELETE FROM towns WHERE id = ?').run(row.id);
+      }
+    }
+
+    // Reconcile 5 legacy curated DS names from v1 seed into canonical 2024 Census DS Divisions without breaking businesses or towns
+    const legacyTownOverrides = {
+      'Nuwara Eliya|Kotmale|Ramboda': 'Kothmale East',
+      'Nuwara Eliya|Kotmale|Pundaluoya': 'Kothmale East',
+      'Nuwara Eliya|Kothmale West|Ramboda': 'Kothmale East',
+      'Nuwara Eliya|Kothmale West|Pundaluoya': 'Kothmale East',
+      'Ampara|Kalmunai|Sainthamaruthu': 'Sainthamaruthu',
+      'Ampara|Kalmunai Muslim|Sainthamaruthu': 'Sainthamaruthu',
+      'Kurunegala|Kuliyapitiya|Pannala': 'Pannala',
+      'Kurunegala|Kuliyapitiya West|Pannala': 'Pannala'
+    };
+    const legacyDsRedirects = [
+      ['Kandy', 'Gampola', 'Udapalatha'],
+      ['Kandy', 'Nawalapitiya', 'Pasbage Korale'],
+      ['Nuwara Eliya', 'Kotmale', 'Kothmale West'],
+      ['Ampara', 'Kalmunai', 'Kalmunai Muslim'],
+      ['Kurunegala', 'Kuliyapitiya', 'Kuliyapitiya West']
+    ];
+    for (const [distName, legacyName, targetName] of legacyDsRedirects) {
+      const distRow = db.prepare('SELECT id FROM districts WHERE name_en = ?').get(distName);
+      if (!distRow) continue;
+      const legacyDs = getDs.get(distRow.id, legacyName);
+      const targetDs = getDs.get(distRow.id, targetName);
+      if (!legacyDs || !targetDs || legacyDs.id === targetDs.id) continue;
+
+      const legacyTowns = db.prepare('SELECT id, name_en FROM towns WHERE ds_division_id = ?').all(legacyDs.id);
+      for (const lt of legacyTowns) {
+        const overrideDsName = legacyTownOverrides[`${distName}|${legacyName}|${lt.name_en}`];
+        const destDs = overrideDsName ? getDs.get(distRow.id, overrideDsName) || targetDs : targetDs;
+        const existingTargetTown = db
+          .prepare('SELECT id FROM towns WHERE ds_division_id = ? AND name_en = ?')
+          .get(destDs.id, lt.name_en);
+        if (existingTargetTown) {
+          db.prepare('UPDATE businesses SET ds_division_id = ?, town_id = ? WHERE town_id = ?').run(destDs.id, existingTargetTown.id, lt.id);
+          db.prepare('DELETE FROM towns WHERE id = ?').run(lt.id);
+        } else {
+          db.prepare('UPDATE towns SET ds_division_id = ? WHERE id = ?').run(destDs.id, lt.id);
+          db.prepare('UPDATE businesses SET ds_division_id = ? WHERE town_id = ?').run(destDs.id, lt.id);
+        }
+      }
+      db.prepare('UPDATE businesses SET ds_division_id = ? WHERE ds_division_id = ?').run(targetDs.id, legacyDs.id);
+      db.prepare('DELETE FROM ds_divisions WHERE id = ?').run(legacyDs.id);
+    }
+
+    // Reconcile the 4 cross-DS towns if a prior migration already moved them before town-level overrides
+    for (const [key, destDsName] of Object.entries(legacyTownOverrides)) {
+      const [distName, curDsName, townName] = key.split('|');
+      if (curDsName === 'Kotmale' || curDsName === 'Kalmunai' || curDsName === 'Kuliyapitiya') continue;
+      const distRow = db.prepare('SELECT id FROM districts WHERE name_en = ?').get(distName);
+      if (!distRow) continue;
+      const curDs = getDs.get(distRow.id, curDsName);
+      const destDs = getDs.get(distRow.id, destDsName);
+      if (!curDs || !destDs) continue;
+      const curTown = db.prepare('SELECT id FROM towns WHERE ds_division_id = ? AND name_en = ?').get(curDs.id, townName);
+      const destTown = db.prepare('SELECT id FROM towns WHERE ds_division_id = ? AND name_en = ?').get(destDs.id, townName);
+      if (curTown && destTown) {
+        db.prepare('UPDATE businesses SET ds_division_id = ?, town_id = ? WHERE town_id = ?').run(destDs.id, destTown.id, curTown.id);
+        db.prepare('DELETE FROM towns WHERE id = ?').run(curTown.id);
+      }
+    }
 
     // 4. Default Site Images (Hero, Promo, About)
     const insertSiteImg = db.prepare(`
