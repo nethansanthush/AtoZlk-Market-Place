@@ -1342,7 +1342,7 @@
           ${ad.image_url ? `<img src="${escapeHtml(ad.image_url)}" alt="${escapeHtml(ad.title)}">` : ''}
           <div class="ad-card-body">
             <h3 style="margin:0 0 4px;font-size:16px;">${escapeHtml(ad.title)}</h3>
-            ${ad.advertiser_name ? `<div style="font-size:12px;color:#4ade80;font-weight:700;margin-bottom:6px;">${escapeHtml(ad.advertiser_name)}</div>` : ''}
+            ${ad.advertiser_name ? `<div style="font-size:12px;color:var(--primary);font-weight:700;margin-bottom:6px;">${escapeHtml(ad.advertiser_name)}</div>` : ''}
             ${ad.description ? `<p style="margin:0 0 10px;color:var(--muted);font-size:13.5px;">${escapeHtml(ad.description)}</p>` : ''}
             ${ad.target_url ? `<a href="${escapeHtml(ad.target_url)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">${escapeHtml(t('btn_website'))}</a>` : ''}
           </div>
@@ -1486,7 +1486,7 @@
           <div class="review-card">
             <div style="display:flex;justify-content:space-between;font-size:13px;">
               <strong>${escapeHtml(r.reviewer_name)}</strong>
-              <span style="color:#fbbf24;">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
+              <span style="color:#d97706;">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
             </div>
             ${r.comment ? `<p style="margin:6px 0 0;font-size:13.5px;color:var(--muted);">${escapeHtml(r.comment)}</p>` : ''}
           </div>
