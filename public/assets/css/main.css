@@ -2299,3 +2299,42 @@ body.search-results-view #directory {
     justify-self: start;
   }
 }
+
+/* ---------- PWA Install App UI (Add-Only) ---------- */
+#heroInstallAppBtn[hidden],
+#footerInstallAppBtn[hidden] {
+  display: none !important;
+}
+
+.btn-install-app {
+  background: #ecfdf5;
+  color: var(--primary-dark);
+  border-color: #86efac;
+  box-shadow: 0 2px 8px rgba(21, 128, 61, 0.12);
+}
+
+.btn-install-app:hover {
+  background: var(--primary);
+  color: #ffffff;
+  border-color: var(--primary);
+}
+
+.footer-links button.footer-install-link {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.footer-links button.footer-install-link:hover {
+  color: var(--primary-dark);
+}
+
+.pwa-ios-steps {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.6;
+}

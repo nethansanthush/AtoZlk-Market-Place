@@ -616,3 +616,40 @@ test('9. SEO sitemap.xml and robots.txt serve valid public routes only', async (
   const adminHtml = await (await fetch(`${baseUrl}/admin.html`)).text();
   assert.match(adminHtml, /<meta name="robots" content="noindex, nofollow">/);
 });
+
+test('10. PWA manifest, service worker, icons, and install markup serve cleanly', async () => {
+  const manifestRes = await fetch(`${baseUrl}/manifest.webmanifest`);
+  assert.equal(manifestRes.status, 200);
+  const manifest = await manifestRes.json();
+  assert.equal(manifest.name, 'AtoZlk Market Place');
+  assert.equal(manifest.short_name, 'AtoZlk');
+  assert.equal(manifest.start_url, '/');
+  assert.equal(manifest.display, 'standalone');
+  assert.equal(manifest.theme_color, '#15803d');
+  assert.equal(manifest.background_color, '#ffffff');
+  assert.ok(Array.isArray(manifest.icons) && manifest.icons.length >= 4);
+
+  for (const icon of manifest.icons) {
+    const iconRes = await fetch(`${baseUrl}${icon.src}`);
+    assert.equal(iconRes.status, 200, `Missing PWA icon ${icon.src}`);
+    assert.match(iconRes.headers.get('content-type') || '', /image\/png/i);
+  }
+
+  const swRes = await fetch(`${baseUrl}/sw.js`);
+  assert.equal(swRes.status, 200);
+  assert.match(swRes.headers.get('content-type') || '', /javascript/i);
+  const swText = await swRes.text();
+  assert.ok(swText.includes("pathname.startsWith('/api/')"));
+  assert.ok(swText.includes("pathname.startsWith('/admin')"));
+  assert.ok(swText.includes("pathname.startsWith('/uploads/')"));
+
+  const homeHtml = await (await fetch(`${baseUrl}/`)).text();
+  assert.match(homeHtml, /<link rel="manifest" href="\/manifest\.webmanifest">/);
+  assert.match(homeHtml, /<meta name="theme-color" content="#15803d">/);
+  assert.ok(homeHtml.includes('id="heroInstallAppBtn"'));
+  assert.ok(homeHtml.includes('id="footerInstallAppBtn"'));
+  assert.ok(homeHtml.includes('id="pwaInstallModal"'));
+
+  const adminHtml = await (await fetch(`${baseUrl}/admin.html`)).text();
+  assert.equal(adminHtml.includes('/sw.js'), false);
+});

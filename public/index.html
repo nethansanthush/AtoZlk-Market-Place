@@ -6,6 +6,14 @@
   <title>AtoZlk Market Place — Sri Lankan Business Discovery &amp; Promotion</title>
   <meta name="description" content="Discover trusted Sri Lankan businesses, local services, and opportunities across all 22 categories and 25 districts on AtoZlk Market Place.">
   <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#15803d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="AtoZlk">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192x192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/apple-touch-icon-180x180.png">
   <link rel="canonical" id="canonicalLink" href="https://atozlk.com/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="AtoZlk Market Place">
@@ -64,6 +72,14 @@
             <div class="hero-cta-row">
               <a href="#directory" class="btn btn-primary" data-i18n="hero_btn_explore">Explore Businesses</a>
               <button type="button" class="btn btn-outline" id="heroRegisterBtn" data-i18n="btn_register_business">Register Your Business</button>
+              <button type="button" class="btn btn-install-app" id="heroInstallAppBtn" hidden>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                <span data-i18n="btn_install_app">Install AtoZlk App</span>
+              </button>
             </div>
 
             <div class="hero-metrics" aria-label="Platform Coverage">
@@ -364,6 +380,7 @@
             <a href="#contact" data-i18n="hdr_help_support">Help &amp; Support</a>
             <button type="button" id="footerPrivacyBtn" data-i18n="footer_privacy_policy">Privacy Policy</button>
             <button type="button" id="footerTermsBtn" data-i18n="footer_terms_conditions">Terms &amp; Conditions</button>
+            <button type="button" id="footerInstallAppBtn" class="footer-install-link" hidden data-i18n="btn_install_app">Install AtoZlk App</button>
           </div>
         </div>
 
@@ -644,6 +661,25 @@
         <button type="button" class="modal-close" data-close-modal="policyModal">&times;</button>
       </div>
       <p id="policyModalBody" style="margin:0;color:var(--muted);font-size:14.5px;line-height:1.7;"></p>
+    </div>
+  </div>
+
+  <!-- iOS Safari PWA Install Guide Modal -->
+  <div class="modal-backdrop" id="pwaInstallModal" role="dialog" aria-modal="true" aria-labelledby="pwaInstallModalTitle">
+    <div class="modal-panel" style="max-width:480px;">
+      <div class="modal-header">
+        <h2 id="pwaInstallModalTitle" style="margin:0;" data-i18n="pwa_ios_title">Install AtoZlk Market Place</h2>
+        <button type="button" class="modal-close" data-close-modal="pwaInstallModal" aria-label="Close">&times;</button>
+      </div>
+      <p style="margin:0 0 14px;color:var(--muted);font-size:14.5px;line-height:1.65;" data-i18n="pwa_ios_intro">Add AtoZlk Market Place to your iPhone or iPad Home Screen for fast full-screen access:</p>
+      <ol class="pwa-ios-steps">
+        <li data-i18n="pwa_ios_step_1">Tap the Share button at the bottom of Safari.</li>
+        <li data-i18n="pwa_ios_step_2">Scroll down and tap "Add to Home Screen".</li>
+        <li data-i18n="pwa_ios_step_3">Tap "Add" in the top-right corner to install the AtoZlk app.</li>
+      </ol>
+      <div style="display:flex;justify-content:flex-end;margin-top:16px;">
+        <button type="button" class="btn btn-primary btn-sm" data-close-modal="pwaInstallModal" data-i18n="btn_got_it">Got It</button>
+      </div>
     </div>
   </div>
 

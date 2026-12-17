@@ -1,0 +1,40 @@
+{
+  "id": "/",
+  "name": "AtoZlk Market Place",
+  "short_name": "AtoZlk",
+  "description": "Discover trusted Sri Lankan businesses, local services, and opportunities across all 22 categories and 25 districts by Province, District, DS Division, and Town.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#15803d",
+  "background_color": "#ffffff",
+  "lang": "en",
+  "categories": ["business", "lifestyle", "navigation"],
+  "icons": [
+    {
+      "src": "/assets/icons/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/icons/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/icons/icon-maskable-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/assets/icons/icon-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

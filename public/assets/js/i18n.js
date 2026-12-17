@@ -295,7 +295,14 @@
       footer_lbl_call: 'Call:',
       footer_lbl_whatsapp: 'WhatsApp:',
       footer_copyright: '© 2026 AtoZlk Market Place. All Rights Reserved.',
-      footer_hierarchy: 'Province → District → DS Division → Town'
+      footer_hierarchy: 'Province → District → DS Division → Town',
+      btn_install_app: 'Install AtoZlk App',
+      pwa_ios_title: 'Install AtoZlk Market Place',
+      pwa_ios_intro: 'Add AtoZlk Market Place to your iPhone or iPad Home Screen for fast full-screen access:',
+      pwa_ios_step_1: 'Tap the Share button at the bottom of Safari.',
+      pwa_ios_step_2: 'Scroll down and tap "Add to Home Screen".',
+      pwa_ios_step_3: 'Tap "Add" in the top-right corner to install the AtoZlk app.',
+      btn_got_it: 'Got It'
     },
 
     si: {
@@ -587,7 +594,14 @@
       trust_desc_2: 'පළාත → දිස්ත්‍රික්කය → ප්‍රාදේශීය ලේකම් කොට්ඨාසය → නගරය.',
       trust_desc_3: 'ව්‍යාපාරවලට කෙලින්ම ඇමතුම් හෝ WhatsApp පණිවිඩ යවන්න.',
       trust_title_4: 'ඔබේ ව්‍යාපාරය ප්‍රචාරණය කරන්න',
-      trust_desc_4: 'ලියාපදිංචි වී වැඩි පාරිභෝගිකයින් වෙත ළඟා වන්න.'
+      trust_desc_4: 'ලියාපදිංචි වී වැඩි පාරිභෝගිකයින් වෙත ළඟා වන්න.',
+      btn_install_app: 'AtoZlk යෙදුම ස්ථාපනය කරන්න',
+      pwa_ios_title: 'AtoZlk Market Place ස්ථාපනය කරන්න',
+      pwa_ios_intro: 'වේගවත් පූර්ණ තිර ප්‍රවේශය සඳහා AtoZlk Market Place ඔබේ iPhone හෝ iPad මුල් තිරයට එක් කරන්න:',
+      pwa_ios_step_1: 'Safari හි පහළ ඇති Share බොත්තම ඔබන්න.',
+      pwa_ios_step_2: 'පහළට අනුචලනය කර "Add to Home Screen" තෝරන්න.',
+      pwa_ios_step_3: 'AtoZlk යෙදුම ස්ථාපනය කිරීමට ඉහළ දකුණු කෙළවරේ "Add" ඔබන්න.',
+      btn_got_it: 'තේරුණා'
     },
 
     ta: {
@@ -879,7 +893,14 @@
       trust_desc_2: 'மாகாணம் → மாவட்டம் → பிரதேச செயலகம் → நகரம்.',
       trust_desc_3: 'வணிகங்களை நேரடியாக அழைக்கவும் அல்லது WhatsApp செய்யவும்.',
       trust_title_4: 'உங்கள் வணிகத்தை விளம்பரப்படுத்துங்கள்',
-      trust_desc_4: 'பதிவு செய்து அதிக வாடிக்கையாளர்களை அடையுங்கள்.'
+      trust_desc_4: 'பதிவு செய்து அதிக வாடிக்கையாளர்களை அடையுங்கள்.',
+      btn_install_app: 'AtoZlk செயலியை நிறுவவும்',
+      pwa_ios_title: 'AtoZlk Market Place ஐ நிறுவவும்',
+      pwa_ios_intro: 'விரைவான முழுத் திரை அணுகலுக்கு AtoZlk Market Place ஐ உங்கள் iPhone அல்லது iPad முகப்புத் திரையில் சேர்க்கவும்:',
+      pwa_ios_step_1: 'Safari இன் கீழே உள்ள Share பொத்தானைத் தட்டவும்.',
+      pwa_ios_step_2: 'கீழே உருட்டி "Add to Home Screen" என்பதைத் தட்டவும்.',
+      pwa_ios_step_3: 'AtoZlk செயலியை நிறுவ மேல் வலது மூலையில் "Add" என்பதைத் தட்டவும்.',
+      btn_got_it: 'சரி'
     }
   };
 

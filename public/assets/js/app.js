@@ -2345,6 +2345,86 @@
     });
   }
 
+  function isStandalonePwa() {
+    return (
+      Boolean(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+      window.navigator.standalone === true
+    );
+  }
+
+  function isIosSafariBrowser() {
+    const ua = window.navigator.userAgent || '';
+    const isIosDevice =
+      /iP(hone|ad|od)/i.test(ua) ||
+      (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
+    const isSafariEngine = /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua);
+    return isIosDevice && isSafariEngine;
+  }
+
+  function initPwa() {
+    if ('serviceWorker' in navigator) {
+      const registerSw = () => {
+        navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((err) => {
+          console.warn('Service worker registration failed:', err);
+        });
+      };
+      if (document.readyState === 'complete') {
+        registerSw();
+      } else {
+        window.addEventListener('load', registerSw, { once: true });
+      }
+    }
+
+    const installBtns = [
+      document.getElementById('heroInstallAppBtn'),
+      document.getElementById('footerInstallAppBtn')
+    ].filter(Boolean);
+
+    if (!installBtns.length) return;
+
+    let deferredPrompt = null;
+    const iosFallback = isIosSafariBrowser();
+
+    function syncInstallButtons() {
+      const canShow = !isStandalonePwa() && (Boolean(deferredPrompt) || iosFallback);
+      installBtns.forEach((btn) => {
+        btn.hidden = !canShow;
+      });
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      syncInstallButtons();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredPrompt = null;
+      syncInstallButtons();
+    });
+
+    installBtns.forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (deferredPrompt) {
+          const promptEvent = deferredPrompt;
+          deferredPrompt = null;
+          syncInstallButtons();
+          try {
+            await promptEvent.prompt();
+            await promptEvent.userChoice;
+          } catch (_err) {
+            // User dismissed or prompt unavailable
+          }
+          syncInstallButtons();
+        } else if (iosFallback) {
+          openModal('pwaInstallModal');
+        }
+      });
+    });
+
+    syncInstallButtons();
+  }
+
   async function init() {
     if (isSearchResultsPath()) {
       state.isSearchPage = true;
@@ -2352,6 +2432,7 @@
     }
     apply();
     setupEvents();
+    initPwa();
 
     const boot = await request('/api/public/bootstrap');
     state.isAdmin = Boolean(boot.isAdmin);
