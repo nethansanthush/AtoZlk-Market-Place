@@ -1,0 +1,220 @@
+.install-page-body {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.install-header-bar {
+  justify-content: space-between;
+}
+
+.install-main {
+  flex: 1;
+}
+
+.install-hero-section {
+  padding: 44px 0 56px;
+  background: linear-gradient(180deg, #ffffff 0%, #f0fdf4 100%);
+}
+
+.install-hero-card {
+  max-width: 740px;
+  margin: 0 auto;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 36px 28px;
+  text-align: center;
+  box-shadow: var(--shadow-md);
+}
+
+.install-brand-showcase {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 18px;
+}
+
+.install-app-icon {
+  width: 96px;
+  height: 96px;
+  border-radius: 22px;
+  object-fit: cover;
+  border: 2px solid #bbf7d0;
+  box-shadow: 0 10px 24px rgba(21, 128, 61, 0.16);
+}
+
+.install-title {
+  margin: 0 0 12px;
+  font-size: clamp(28px, 4vw, 42px);
+  font-weight: 800;
+  color: var(--primary-dark);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.install-subtitle {
+  margin: 0 auto 22px;
+  max-width: 56ch;
+  color: var(--text-secondary);
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+.install-status-banner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 16px;
+  margin-bottom: 22px;
+  border-radius: 12px;
+  background: #f4faf6;
+  border: 1px solid var(--border);
+  color: var(--primary-dark);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.install-status-banner.is-ready {
+  background: #ecfdf5;
+  border-color: #86efac;
+  color: #166534;
+}
+
+.install-status-banner.is-installed {
+  background: #dcfce7;
+  border-color: #4ade80;
+  color: #14532d;
+}
+
+.install-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.install-primary-btn,
+.install-open-btn {
+  min-width: 185px;
+}
+
+.install-primary-btn[hidden] {
+  display: none !important;
+}
+
+.install-guides-header {
+  max-width: 740px;
+  margin: 42px auto 20px;
+  text-align: center;
+}
+
+.install-guides-header h2 {
+  margin: 0 0 6px;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--primary-dark);
+}
+
+.install-guides-header p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 15px;
+}
+
+.install-platform-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.install-guide-card {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 22px 20px;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.install-guide-card.is-highlighted {
+  border-color: var(--primary);
+  box-shadow: 0 8px 22px rgba(21, 128, 61, 0.12);
+}
+
+.install-guide-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  border: 1px solid #bbf7d0;
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.install-guide-card h3 {
+  margin: 0 0 12px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--primary-dark);
+  line-height: 1.35;
+}
+
+.install-steps-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.install-footer {
+  border-top: 1px solid #bbf7d0;
+  background: #f0fdf4;
+  padding: 18px 0;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+}
+
+.install-footer-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.install-footer-inner a {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+@media (max-width: 920px) {
+  .install-platform-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .install-hero-section {
+    padding: 24px 0 38px;
+  }
+  .install-hero-card {
+    padding: 24px 16px;
+  }
+  .install-action-row {
+    flex-direction: column;
+  }
+  .install-primary-btn,
+  .install-open-btn {
+    width: 100%;
+  }
+}
