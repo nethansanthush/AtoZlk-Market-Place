@@ -41,7 +41,6 @@
         <a href="#top" class="is-active" data-i18n="nav_home">Home</a>
         <a href="#categories" data-i18n="nav_categories">Categories</a>
         <a href="#directory" data-i18n="nav_directory_full">Business Directory</a>
-        <a href="#categories" id="navAgriTourismLink" data-i18n="nav_agri_tourism">Agri Tourism</a>
         <a href="#ads" data-i18n="nav_ads">Advertisements</a>
       </nav>
 
@@ -98,28 +97,52 @@
           </div>
         </div>
 
-        <!-- Integrated Advanced Business Search Dock -->
+        <!-- Unified Business Search & Filter Card -->
         <div id="find-near-you" class="hero-search-dock">
           <div class="location-search-card">
             <div class="search-dock-head">
               <div>
                 <h2 data-i18n="section_find_near_you">Find Businesses Near You</h2>
               </div>
-              <p data-i18n="section_find_near_you_sub">Select Province → District → DS Division → Town to discover approved local businesses.</p>
+              <p data-i18n="section_find_near_you_sub">Select your category and location to discover approved local businesses.</p>
             </div>
             <form id="searchForm">
-              <div class="filter-grid filter-grid-top" id="filterTopRow">
-                <div class="search-field" id="filterFieldKeyword" hidden>
-                  <label class="search-field-label" for="filterKeyword" data-i18n="btn_search">Search</label>
-                  <input type="text" id="filterKeyword" class="form-control" data-i18n-placeholder="hdr_search_businesses_placeholder" placeholder="Search businesses, shops, services...">
+              <div class="unified-filter-grid">
+                <div class="search-field" id="filterFieldKeyword">
+                  <label class="search-field-label" for="filterKeyword" data-i18n="search_label_businesses">Search businesses, services or places</label>
+                  <input type="text" id="filterKeyword" class="form-control" data-i18n-placeholder="search_unified_placeholder" placeholder="Try: Hotel, Restaurant, Hardware, Colombo">
                 </div>
-                <div class="search-field is-solo-mobile" id="filterFieldCategory">
-                  <label class="search-field-label" for="filterCategory" data-i18n="nav_categories">Categories</label>
+                <div class="search-field" id="filterFieldCategory">
+                  <label class="search-field-label" for="filterCategory" data-i18n="search_label_category">Category</label>
                   <select id="filterCategory" class="form-select"></select>
                 </div>
-                <div class="search-field" id="filterFieldSubcategory" hidden>
+                <div class="search-field" id="filterFieldSubcategory">
                   <label class="search-field-label" for="filterSubcategory" data-i18n="reg_subcategory">Subcategory</label>
-                  <select id="filterSubcategory" class="form-select"></select>
+                  <select id="filterSubcategory" class="form-select" disabled></select>
+                </div>
+                <div class="search-field" id="filterFieldProvince">
+                  <label class="search-field-label" for="filterProvince" data-i18n="search_label_province">Province</label>
+                  <select id="filterProvince" class="form-select">
+                    <option value="" data-i18n="filter_all_provinces">All Provinces</option>
+                  </select>
+                </div>
+                <div class="search-field" id="filterFieldDistrict">
+                  <label class="search-field-label" for="filterDistrict" data-i18n="search_label_district">District</label>
+                  <select id="filterDistrict" class="form-select" disabled>
+                    <option value="" data-i18n="select_province_first">Select Province first</option>
+                  </select>
+                </div>
+                <div class="search-field" id="filterFieldDsDivision">
+                  <label class="search-field-label" for="filterDsDivision" data-i18n="search_label_ds_division">DS Division</label>
+                  <select id="filterDsDivision" class="form-select" disabled>
+                    <option value="" data-i18n="select_district_first">Select District first</option>
+                  </select>
+                </div>
+                <div class="search-field" id="filterFieldTown">
+                  <label class="search-field-label" for="filterTown" data-i18n="label_town_area">Town / Area</label>
+                  <select id="filterTown" class="form-select" disabled>
+                    <option value="" data-i18n="select_ds_first">Select DS Division first</option>
+                  </select>
                 </div>
                 <div class="search-field" id="filterFieldSort" hidden>
                   <label class="search-field-label" for="filterSort" data-i18n="sort_featured">Featured First</label>
@@ -129,33 +152,7 @@
                     <option value="rating" data-i18n="sort_rating">Highest Rated</option>
                   </select>
                 </div>
-              </div>
-              <div class="filter-grid filter-grid-bottom" id="filterLocationRow" hidden>
-                <div class="search-field is-solo-mobile" id="filterFieldProvince" hidden>
-                  <label class="search-field-label" for="filterProvince" data-i18n="select_province">Select Province</label>
-                  <select id="filterProvince" class="form-select">
-                    <option value="" data-i18n="select_province">Select Province</option>
-                  </select>
-                </div>
-                <div class="search-field" id="filterFieldDistrict" hidden>
-                  <label class="search-field-label" for="filterDistrict" data-i18n="select_district">Select District</label>
-                  <select id="filterDistrict" class="form-select" disabled>
-                    <option value="" data-i18n="select_district">Select District</option>
-                  </select>
-                </div>
-                <div class="search-field" id="filterFieldDsDivision" hidden>
-                  <label class="search-field-label" for="filterDsDivision" data-i18n="select_ds_division">Select DS Division</label>
-                  <select id="filterDsDivision" class="form-select" disabled>
-                    <option value="" data-i18n="select_ds_division">Select DS Division</option>
-                  </select>
-                </div>
-                <div class="search-field" id="filterFieldTown" hidden>
-                  <label class="search-field-label" for="filterTown" data-i18n="select_town">Select Town</label>
-                  <select id="filterTown" class="form-select" disabled>
-                    <option value="" data-i18n="select_town">Select Town</option>
-                  </select>
-                </div>
-                <div class="search-dock-actions" id="searchDockActions" hidden>
+                <div class="search-dock-actions" id="searchDockActions">
                   <button type="button" id="resetFiltersBtn" class="btn btn-outline btn-sm" data-i18n="btn_reset" hidden>Reset</button>
                   <button type="submit" class="btn btn-primary search-submit-btn">🔍 <span data-i18n="btn_search_businesses">Search Businesses</span></button>
                 </div>
@@ -241,8 +238,8 @@
       </div>
     </section>
 
-    <!-- Sponsored Advertisement Section -->
-    <section id="ads" class="section">
+    <!-- Sponsored Advertisement Section (Hidden on public homepage) -->
+    <section id="ads" class="section" hidden>
       <div class="container">
         <div class="section-header">
           <div>
