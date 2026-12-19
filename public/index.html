@@ -108,20 +108,20 @@
               <p data-i18n="section_find_near_you_sub">Select Province → District → DS Division → Town to discover approved local businesses.</p>
             </div>
             <form id="searchForm">
-              <div class="filter-grid filter-grid-top">
-                <div class="search-field">
+              <div class="filter-grid filter-grid-top" id="filterTopRow">
+                <div class="search-field" id="filterFieldKeyword" hidden>
                   <label class="search-field-label" for="filterKeyword" data-i18n="btn_search">Search</label>
                   <input type="text" id="filterKeyword" class="form-control" data-i18n-placeholder="hdr_search_businesses_placeholder" placeholder="Search businesses, shops, services...">
                 </div>
-                <div class="search-field">
+                <div class="search-field is-solo-mobile" id="filterFieldCategory">
                   <label class="search-field-label" for="filterCategory" data-i18n="nav_categories">Categories</label>
                   <select id="filterCategory" class="form-select"></select>
                 </div>
-                <div class="search-field">
+                <div class="search-field" id="filterFieldSubcategory" hidden>
                   <label class="search-field-label" for="filterSubcategory" data-i18n="reg_subcategory">Subcategory</label>
                   <select id="filterSubcategory" class="form-select"></select>
                 </div>
-                <div class="search-field">
+                <div class="search-field" id="filterFieldSort" hidden>
                   <label class="search-field-label" for="filterSort" data-i18n="sort_featured">Featured First</label>
                   <select id="filterSort" class="form-select">
                     <option value="featured" data-i18n="sort_featured">Featured First</option>
@@ -130,34 +130,34 @@
                   </select>
                 </div>
               </div>
-              <div class="filter-grid filter-grid-bottom">
-                <div class="search-field">
+              <div class="filter-grid filter-grid-bottom" id="filterLocationRow" hidden>
+                <div class="search-field is-solo-mobile" id="filterFieldProvince" hidden>
                   <label class="search-field-label" for="filterProvince" data-i18n="select_province">Select Province</label>
                   <select id="filterProvince" class="form-select">
                     <option value="" data-i18n="select_province">Select Province</option>
                   </select>
                 </div>
-                <div class="search-field">
+                <div class="search-field" id="filterFieldDistrict" hidden>
                   <label class="search-field-label" for="filterDistrict" data-i18n="select_district">Select District</label>
                   <select id="filterDistrict" class="form-select" disabled>
                     <option value="" data-i18n="select_district">Select District</option>
                   </select>
                 </div>
-                <div class="search-field">
+                <div class="search-field" id="filterFieldDsDivision" hidden>
                   <label class="search-field-label" for="filterDsDivision" data-i18n="select_ds_division">Select DS Division</label>
                   <select id="filterDsDivision" class="form-select" disabled>
                     <option value="" data-i18n="select_ds_division">Select DS Division</option>
                   </select>
                 </div>
-                <div class="search-field">
+                <div class="search-field" id="filterFieldTown" hidden>
                   <label class="search-field-label" for="filterTown" data-i18n="select_town">Select Town</label>
                   <select id="filterTown" class="form-select" disabled>
                     <option value="" data-i18n="select_town">Select Town</option>
                   </select>
                 </div>
-                <div class="search-dock-actions">
-                  <button type="button" id="resetFiltersBtn" class="btn btn-outline btn-sm" data-i18n="btn_reset">Reset</button>
-                  <button type="submit" class="btn btn-primary btn-sm search-submit-btn">🔍 <span data-i18n="btn_search_businesses">Search Businesses</span></button>
+                <div class="search-dock-actions" id="searchDockActions" hidden>
+                  <button type="button" id="resetFiltersBtn" class="btn btn-outline btn-sm" data-i18n="btn_reset" hidden>Reset</button>
+                  <button type="submit" class="btn btn-primary search-submit-btn">🔍 <span data-i18n="btn_search_businesses">Search Businesses</span></button>
                 </div>
               </div>
             </form>
@@ -166,8 +166,8 @@
       </div>
     </section>
 
-    <!-- Explore Business Categories (All 22 Main Categories) -->
-    <section id="categories" class="section">
+    <!-- Explore Business Categories (Hidden during step-by-step filter flow) -->
+    <section id="categories" class="section" hidden>
       <div class="container">
         <div class="section-header">
           <div>

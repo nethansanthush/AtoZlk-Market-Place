@@ -231,6 +231,7 @@
         'select_district',
         (d) => localizedField(d, 'name')
       );
+      emitSync();
     };
 
     const setDistrict = async (val) => {
@@ -246,6 +247,7 @@
         'select_ds_division',
         (ds) => localizedField(ds, 'name')
       );
+      emitSync();
     };
 
     const setDsDivision = async (val) => {
@@ -260,6 +262,7 @@
         'select_town',
         (tw) => localizedField(tw, 'name')
       );
+      emitSync();
     };
 
     const reset = () => {
@@ -622,6 +625,70 @@
     }
   }
 
+  function syncProgressiveFilters() {
+    const catEl = document.getElementById('filterCategory');
+    const subEl = document.getElementById('filterSubcategory');
+    const provEl = document.getElementById('filterProvince');
+    const distEl = document.getElementById('filterDistrict');
+    const dsEl = document.getElementById('filterDsDivision');
+    const townEl = document.getElementById('filterTown');
+
+    const catVal = catEl ? catEl.value : '';
+    const hasSubOptions = Boolean(subEl && !subEl.disabled && subEl.options.length > 1);
+    const subVal = hasSubOptions && subEl ? subEl.value : '';
+    const provVal = provEl ? provEl.value : '';
+    const distVal = distEl ? distEl.value : '';
+    const dsVal = dsEl ? dsEl.value : '';
+    const townVal = townEl ? townEl.value : '';
+
+    let activeStep = 'category';
+    if (!catVal) {
+      activeStep = 'category';
+    } else if (hasSubOptions && !subVal) {
+      activeStep = 'subcategory';
+    } else if (!provVal) {
+      activeStep = 'province';
+    } else if (!distVal) {
+      activeStep = 'district';
+    } else if (!dsVal) {
+      activeStep = 'ds_division';
+    } else if (!townVal) {
+      activeStep = 'town';
+    } else {
+      activeStep = 'search';
+    }
+
+    const topRow = document.getElementById('filterTopRow');
+    const keywordField = document.getElementById('filterFieldKeyword');
+    const catField = document.getElementById('filterFieldCategory');
+    const subField = document.getElementById('filterFieldSubcategory');
+    const sortField = document.getElementById('filterFieldSort');
+    const locRow = document.getElementById('filterLocationRow');
+    const provField = document.getElementById('filterFieldProvince');
+    const distField = document.getElementById('filterFieldDistrict');
+    const dsField = document.getElementById('filterFieldDsDivision');
+    const townField = document.getElementById('filterFieldTown');
+    const actionsEl = document.getElementById('searchDockActions');
+    const resetBtn = document.getElementById('resetFiltersBtn');
+
+    if (keywordField) keywordField.hidden = true;
+    if (sortField) sortField.hidden = true;
+    if (resetBtn) resetBtn.hidden = true;
+
+    if (topRow) topRow.hidden = activeStep !== 'category' && activeStep !== 'subcategory';
+    if (catField) catField.hidden = activeStep !== 'category';
+    if (subField) subField.hidden = activeStep !== 'subcategory';
+
+    if (locRow) {
+      locRow.hidden = !['province', 'district', 'ds_division', 'town', 'search'].includes(activeStep);
+    }
+    if (provField) provField.hidden = activeStep !== 'province';
+    if (distField) distField.hidden = activeStep !== 'district';
+    if (dsField) dsField.hidden = activeStep !== 'ds_division';
+    if (townField) townField.hidden = activeStep !== 'town';
+    if (actionsEl) actionsEl.hidden = activeStep !== 'search';
+  }
+
   function syncSubcategoryDropdown(catSelectId, subSelectId, preserveVal = '') {
     const catId = Number(document.getElementById(catSelectId).value);
     const subSelect = document.getElementById(subSelectId);
@@ -629,6 +696,7 @@
     const cat = state.categories.find((c) => c.id === catId);
     if (!cat || !cat.subcategories?.length) {
       subSelect.disabled = true;
+      if (subSelectId === 'filterSubcategory') syncProgressiveFilters();
       return;
     }
     for (const sub of cat.subcategories) {
@@ -636,6 +704,7 @@
     }
     subSelect.disabled = false;
     if (preserveVal) subSelect.value = String(preserveVal);
+    if (subSelectId === 'filterSubcategory') syncProgressiveFilters();
   }
 
   function populateProvinceDropdowns() {
@@ -680,13 +749,13 @@
         <div class="hero-carousel-track" id="heroCarouselTrack" style="transform: translateX(-${state.selectedHeroIdx * 100}%);">
           ${slides
             .map(
-              (h) => `
+              (h, idx) => `
             <div class="hero-carousel-slide">
               ${
                 h.image_url
-                  ? `<img class="hero-slide-bg" src="${escapeHtml(h.image_url)}" alt="" aria-hidden="true" draggable="false">
+                  ? `<img class="hero-slide-bg" src="${escapeHtml(h.image_url)}" alt="" aria-hidden="true" draggable="false" loading="${idx === state.selectedHeroIdx ? 'eager' : 'lazy'}" decoding="async">
                      <div class="hero-slide-scrim" aria-hidden="true"></div>
-                     <img class="hero-slide-fg" src="${escapeHtml(h.image_url)}" alt="${escapeHtml(localizedField(h, 'title') || 'AtoZlk Market Place')}" draggable="false">`
+                     <img class="hero-slide-fg" src="${escapeHtml(h.image_url)}" alt="${escapeHtml(localizedField(h, 'title') || 'AtoZlk Market Place')}" draggable="false" loading="${idx === state.selectedHeroIdx ? 'eager' : 'lazy'}" decoding="async" ${idx === state.selectedHeroIdx ? 'fetchpriority="high"' : ''}>`
                   : ''
               }
             </div>
@@ -905,7 +974,7 @@
             const subImg = getSubcategoryImageUrl(cat, sub);
             return `
               <div class="subcat-tile ${activeSub ? 'active' : ''}" role="button" tabindex="0" data-cat="${cat.id}" data-sub="${sub.id}" aria-pressed="${activeSub ? 'true' : 'false'}">
-                <img class="subcat-thumb" src="${escapeHtml(subImg)}" alt="${escapeHtml(subName)}">
+                <img class="subcat-thumb" src="${escapeHtml(subImg)}" alt="${escapeHtml(subName)}" loading="lazy" decoding="async">
                 <span class="subcat-tile-title">${escapeHtml(subName)}</span>
                 ${state.isAdmin ? `<button type="button" class="subcat-edit-btn" data-edit-cat="${cat.id}" data-edit-sub="${sub.id}" title="Edit subcategory image" aria-label="Edit image for ${escapeHtml(subName)}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></button>` : ''}
               </div>
@@ -1236,11 +1305,17 @@
     const isResultsView = state.isSearchPage || state.isSearchActive;
     document.body.classList.toggle('search-results-view', isResultsView);
 
-    const homeSelectors = ['.hero-section', '#categories', '#benefits', '#ads', '#register-promo', '#about', '#contact'];
+    const homeSelectors = ['.hero-section', '#benefits', '#ads', '#register-promo', '#about', '#contact'];
     homeSelectors.forEach((sel) => {
       const el = document.querySelector(sel);
       if (el) el.style.display = isResultsView ? 'none' : '';
     });
+
+    const categoriesSec = document.getElementById('categories');
+    if (categoriesSec) {
+      categoriesSec.hidden = true;
+      categoriesSec.style.display = 'none';
+    }
 
     const directorySec = document.getElementById('directory');
     if (directorySec) {
@@ -1275,8 +1350,8 @@
         return `
           <article class="biz-card">
             <div class="biz-cover">
-              <img class="cover-img" src="${escapeHtml(cover)}" alt="${escapeHtml(biz.business_name)}" data-card-lightbox="${biz.id}" data-lightbox-start="${biz.photo1_url ? 1 : biz.photo2_url ? 2 : 1}">
-              <img class="biz-logo" src="${escapeHtml(logo)}" alt="${escapeHtml(biz.business_name)}" data-card-lightbox="${biz.id}" data-lightbox-start="0">
+              <img class="cover-img" src="${escapeHtml(cover)}" alt="${escapeHtml(biz.business_name)}" loading="lazy" decoding="async" data-card-lightbox="${biz.id}" data-lightbox-start="${biz.photo1_url ? 1 : biz.photo2_url ? 2 : 1}">
+              <img class="biz-logo" src="${escapeHtml(logo)}" alt="${escapeHtml(biz.business_name)}" loading="lazy" decoding="async" data-card-lightbox="${biz.id}" data-lightbox-start="0">
               ${biz.is_featured ? `<span class="featured-badge">✓ ${escapeHtml(t('verified_badge'))}</span>` : ''}
             </div>
             <div class="biz-body">
@@ -1321,7 +1396,7 @@
       .map(
         (p) => `
       <div class="promo-card">
-        ${p.image_url ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(localizedField(p, 'title'))}">` : ''}
+        ${p.image_url ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(localizedField(p, 'title'))}" loading="lazy" decoding="async">` : ''}
         <div class="promo-card-body">
           <h3 style="margin:0 0 4px;font-size:16px;">${escapeHtml(localizedField(p, 'title'))}</h3>
           <p style="margin:0;color:var(--muted);font-size:13.5px;">${escapeHtml(localizedField(p, 'caption'))}</p>
@@ -1339,7 +1414,7 @@
         .map(
           (ad) => `
         <div class="ad-card">
-          ${ad.image_url ? `<img src="${escapeHtml(ad.image_url)}" alt="${escapeHtml(ad.title)}">` : ''}
+          ${ad.image_url ? `<img src="${escapeHtml(ad.image_url)}" alt="${escapeHtml(ad.title)}" loading="lazy" decoding="async">` : ''}
           <div class="ad-card-body">
             <h3 style="margin:0 0 4px;font-size:16px;">${escapeHtml(ad.title)}</h3>
             ${ad.advertiser_name ? `<div style="font-size:12px;color:var(--primary);font-weight:700;margin-bottom:6px;">${escapeHtml(ad.advertiser_name)}</div>` : ''}
@@ -1380,7 +1455,7 @@
       .map(
         (item) => `
       <div class="about-img-card">
-        ${item.image_url ? `<img src="${escapeHtml(item.image_url)}" alt="${escapeHtml(localizedField(item, 'title'))}">` : ''}
+        ${item.image_url ? `<img src="${escapeHtml(item.image_url)}" alt="${escapeHtml(localizedField(item, 'title'))}" loading="lazy" decoding="async">` : ''}
         <div class="caption">
           <strong>${escapeHtml(localizedField(item, 'title'))}</strong>
           <div style="color:var(--muted);margin-top:4px;">${escapeHtml(localizedField(item, 'caption'))}</div>
@@ -1462,6 +1537,7 @@
     if (resSort) resSort.value = validSort;
 
     await filterLocationChain?.restoreFromParams(params);
+    syncProgressiveFilters();
     renderCategories();
     window.scrollTo({ top: 0, behavior: 'auto' });
     await loadDirectoryBusinesses();
@@ -1903,6 +1979,7 @@
         state.filters.districtId = districtId;
         state.filters.dsDivisionId = dsDivisionId;
         state.filters.townId = townId;
+        syncProgressiveFilters();
       }
     });
 
@@ -2133,19 +2210,28 @@
         if (state.isSearchPage || state.isSearchActive) {
           window.scrollTo({ top: 0, behavior: 'smooth' });
         } else {
-          document.getElementById('categories')?.scrollIntoView({ behavior: 'smooth' });
+          document.getElementById('find-near-you')?.scrollIntoView({ behavior: 'smooth' });
+          document.getElementById('filterCategory')?.focus({ preventScroll: true });
         }
       });
     });
 
     document.querySelectorAll('a[href="#top"], a[href="#categories"]:not(#navAgriTourismLink), a[href="#ads"], a[href="#about"], a[href="#contact"]').forEach((link) => {
       link.addEventListener('click', (e) => {
-        if (!state.isSearchPage && !state.isSearchActive) return;
-        e.preventDefault();
         const targetHash = link.getAttribute('href');
+        const resolvedTarget = targetHash === '#categories' ? '#find-near-you' : targetHash;
+        if (!state.isSearchPage && !state.isSearchActive) {
+          if (targetHash === '#categories') {
+            e.preventDefault();
+            document.getElementById('find-near-you')?.scrollIntoView({ behavior: 'smooth' });
+            document.getElementById('filterCategory')?.focus({ preventScroll: true });
+          }
+          return;
+        }
+        e.preventDefault();
         state.resetAllFilters?.({
           pushHistory: true,
-          scrollTarget: targetHash && targetHash !== '#top' ? targetHash : ''
+          scrollTarget: resolvedTarget && resolvedTarget !== '#top' ? resolvedTarget : ''
         });
       });
     });
@@ -2183,7 +2269,15 @@
       state.filters.subcategoryId = '';
       const hdrCat = document.getElementById('hdrCategoryQuick');
       if (hdrCat) hdrCat.value = e.target.value;
+      filterLocationChain?.reset();
       syncSubcategoryDropdown('filterCategory', 'filterSubcategory');
+      syncProgressiveFilters();
+    });
+
+    document.getElementById('filterSubcategory')?.addEventListener('change', (e) => {
+      state.filters.subcategoryId = e.target.value;
+      filterLocationChain?.reset();
+      syncProgressiveFilters();
     });
 
     document.getElementById('searchForm').addEventListener('submit', async (e) => {
@@ -2237,6 +2331,7 @@
       document.getElementById('filterSort').value = 'featured';
       const resSort = document.getElementById('resultsSortSelect');
       if (resSort) resSort.value = 'featured';
+      syncProgressiveFilters();
       if (pushHistory && (window.location.pathname !== '/' || window.location.search)) {
         window.history.pushState({ view: 'home' }, '', '/');
       }
@@ -2257,7 +2352,7 @@
       resetAllFilters({ pushHistory: true });
     });
     document.getElementById('browseCategoriesBtn')?.addEventListener('click', () => {
-      resetAllFilters({ pushHistory: true, scrollTarget: '#categories' });
+      resetAllFilters({ pushHistory: true, scrollTarget: '#find-near-you' });
     });
     document.getElementById('resultsSortSelect')?.addEventListener('change', async (e) => {
       const nextSort = e.target.value || 'featured';
@@ -2447,6 +2542,7 @@
     filterLocationChain?.reset();
     regLocationChain?.reset();
     populateProvinceDropdowns();
+    syncProgressiveFilters();
 
     renderHero();
     renderCategories();
@@ -2457,6 +2553,7 @@
     onChange(() => {
       populateCategoryDropdowns();
       populateProvinceDropdowns();
+      syncProgressiveFilters();
       renderHero();
       renderCategories();
       if (state.isSearchActive) renderBusinessCards(state.directoryBusinesses, 'directoryGrid');
