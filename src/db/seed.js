@@ -5,6 +5,7 @@ const { getDb } = require('./database');
 const { hashPassword } = require('../utils/security');
 const categoriesData = require('./categories-data');
 const locationsData = require('./locations-data');
+const gnDivisionsData = require('./gn-divisions-data.json');
 
 function ensureDir(dir) {
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
@@ -197,9 +198,17 @@ function seedDatabase() {
     const insertDs = db.prepare(`
       INSERT OR IGNORE INTO ds_divisions (district_id, name_en, name_si, name_ta, sort_order) VALUES (?, ?, ?, ?, ?)
     `);
+    const updateDsTranslations = db.prepare(`
+      UPDATE ds_divisions
+      SET name_si = ?, name_ta = ?
+      WHERE id = ? AND (name_si = '' OR name_si = name_en OR name_ta = '' OR name_ta = name_en)
+    `);
     const getDs = db.prepare('SELECT id FROM ds_divisions WHERE district_id = ? AND name_en = ?');
     const insertTown = db.prepare(`
       INSERT OR IGNORE INTO towns (ds_division_id, name_en, name_si, name_ta, sort_order) VALUES (?, ?, ?, ?, ?)
+    `);
+    const insertGn = db.prepare(`
+      INSERT OR IGNORE INTO gn_divisions (ds_division_id, gn_code, name_en, name_si, name_ta, sort_order) VALUES (?, ?, ?, ?, ?, ?)
     `);
 
     // Build valid (ds_division_id, name_en) town set from canonical locationsData so legacy synthetic/misassigned towns can be safely reconciled without orphaned businesses
@@ -218,9 +227,15 @@ function seedDatabase() {
         if (!dRow) return;
 
         dist.ds_divisions.forEach((ds, dsIdx) => {
-          insertDs.run(dRow.id, ds.name_en, ds.name_en, ds.name_en, dsIdx + 1);
+          const dsTrans = gnDivisionsData.ds_translations?.[`${dist.name_en}|${ds.name_en}`];
+          const dsNameSi = (dsTrans && dsTrans.si) || ds.name_en;
+          const dsNameTa = (dsTrans && dsTrans.ta) || ds.name_en;
+          insertDs.run(dRow.id, ds.name_en, dsNameSi, dsNameTa, dsIdx + 1);
           const dsRow = getDs.get(dRow.id, ds.name_en);
           if (!dsRow) return;
+          if (dsTrans) {
+            updateDsTranslations.run(dsNameSi, dsNameTa, dsRow.id);
+          }
 
           ds.towns.forEach((townName, tIdx) => {
             insertTown.run(dsRow.id, townName, townName, townName, tIdx + 1);
@@ -378,6 +393,28 @@ function seedDatabase() {
         db.prepare('UPDATE businesses SET ds_division_id = ?, town_id = ? WHERE town_id = ?').run(destDs.id, destTown.id, curTown.id);
         db.prepare('DELETE FROM towns WHERE id = ?').run(curTown.id);
       }
+    }
+
+    // Seed official 14,008 Grama Niladhari (GN) Divisions idempotently per canonical DS Division
+    const existingGnCount = db.prepare('SELECT COUNT(*) AS count FROM gn_divisions').get().count;
+    const expectedGnCount = gnDivisionsData.metadata?.total_gn_divisions || 0;
+    if (existingGnCount < expectedGnCount && gnDivisionsData.gn_by_ds) {
+      locationsData.forEach((prov) => {
+        const pRow = getProvince.get(prov.name_en);
+        if (!pRow) return;
+        prov.districts.forEach((dist) => {
+          const dRow = getDistrict.get(pRow.id, dist.name_en);
+          if (!dRow) return;
+          dist.ds_divisions.forEach((ds) => {
+            const dsRow = getDs.get(dRow.id, ds.name_en);
+            if (!dsRow) return;
+            const gns = gnDivisionsData.gn_by_ds[`${dist.name_en}|${ds.name_en}`] || [];
+            gns.forEach(([gnCode, nameEn, nameSi, nameTa], idx) => {
+              insertGn.run(dsRow.id, gnCode, nameEn, nameSi || nameEn, nameTa || nameEn, idx + 1);
+            });
+          });
+        });
+      });
     }
 
     // 4. Default Site Images (Hero, Promo, About)

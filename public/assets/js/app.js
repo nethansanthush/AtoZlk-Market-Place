@@ -28,6 +28,7 @@
       districtId: '',
       dsDivisionId: '',
       townId: '',
+      gnDivisionId: '',
       sort: 'featured'
     },
     ownerData: null,
@@ -135,12 +136,20 @@
   function renderSelectOptions(selectEl, rows, placeholderKey, labelFn, preserveValue = '') {
     if (!selectEl) return;
     selectEl._locRows = rows || [];
+    const nameEnCounts = new Map();
+    for (const row of selectEl._locRows) {
+      const k = (row.name_en || '').trim().toLowerCase();
+      if (k) nameEnCounts.set(k, (nameEnCounts.get(k) || 0) + 1);
+    }
     selectEl.innerHTML = `<option value="">${escapeHtml(t(placeholderKey))}</option>`;
     for (const row of selectEl._locRows) {
       const opt = document.createElement('option');
       opt.value = row.id;
       opt.dataset.nameEn = row.name_en || '';
-      opt.textContent = labelFn ? labelFn(row) : row.name_en;
+      if (row.gn_code) opt.dataset.gnCode = row.gn_code;
+      const k = (row.name_en || '').trim().toLowerCase();
+      if (k && nameEnCounts.get(k) > 1) opt.dataset.ambiguous = '1';
+      opt.textContent = labelFn ? labelFn(row, selectEl._locRows) : row.name_en;
       selectEl.appendChild(opt);
     }
     const targetVal = preserveValue ? String(preserveValue) : '';
@@ -149,7 +158,15 @@
     selectEl.disabled = selectEl._locRows.length === 0;
   }
 
+  function buildGnOptionLabel(gn, rows) {
+    const label = localizedField(gn, 'name');
+    if (!Array.isArray(rows) || !gn?.gn_code) return label;
+    const dupCount = rows.filter((r) => localizedField(r, 'name') === label).length;
+    return dupCount > 1 ? `${label} (${gn.gn_code})` : label;
+  }
+
   async function loadDependentSelect(url, selectEl, placeholderKey, labelFn) {
+    if (!selectEl) return [];
     const token = (Number(selectEl.dataset.locToken) || 0) + 1;
     resetSelectElement(selectEl, placeholderKey);
     selectEl.dataset.locToken = String(token);
@@ -159,7 +176,7 @@
     return rows;
   }
 
-  function createLocationChain({ provinceId, districtId, dsDivisionId, townId, mirrorProvinceId, placeholders = {}, onSync }) {
+  function createLocationChain({ provinceId, districtId, dsDivisionId, townId, gnDivisionId, mirrorProvinceId, placeholders = {}, onSync }) {
     const ph = {
       provinceEmpty: placeholders.provinceEmpty || 'select_province',
       districtLocked: placeholders.districtLocked || 'select_district',
@@ -167,12 +184,15 @@
       dsLocked: placeholders.dsLocked || 'select_ds_division',
       dsEmpty: placeholders.dsEmpty || 'select_ds_division',
       townLocked: placeholders.townLocked || 'select_town',
-      townEmpty: placeholders.townEmpty || 'select_town'
+      townEmpty: placeholders.townEmpty || 'select_town',
+      gnLocked: placeholders.gnLocked || 'select_gn_division',
+      gnEmpty: placeholders.gnEmpty || 'select_gn_division'
     };
     const provEl = document.getElementById(provinceId);
     const distEl = document.getElementById(districtId);
     const dsEl = document.getElementById(dsDivisionId);
-    const townEl = document.getElementById(townId);
+    const townEl = townId ? document.getElementById(townId) : null;
+    const gnEl = gnDivisionId ? document.getElementById(gnDivisionId) : null;
     const mirrorEl = mirrorProvinceId ? document.getElementById(mirrorProvinceId) : null;
 
     const emitSync = () => {
@@ -181,7 +201,8 @@
           provinceId: provEl?.value || '',
           districtId: distEl?.value || '',
           dsDivisionId: dsEl?.value || '',
-          townId: townEl?.value || ''
+          townId: townEl?.value || '',
+          gnDivisionId: gnEl?.value || ''
         });
       }
     };
@@ -223,6 +244,7 @@
       refreshLevel(distEl, ph.districtLocked, ph.districtEmpty, (d) => localizedField(d, 'name'));
       refreshLevel(dsEl, ph.dsLocked, ph.dsEmpty, (ds) => localizedField(ds, 'name'));
       refreshLevel(townEl, ph.townLocked, ph.townEmpty, (tw) => localizedField(tw, 'name'));
+      refreshLevel(gnEl, ph.gnLocked, ph.gnEmpty, buildGnOptionLabel);
     };
 
     const setProvince = async (val) => {
@@ -232,6 +254,7 @@
       resetSelectElement(distEl, ph.districtLocked);
       resetSelectElement(dsEl, ph.dsLocked);
       resetSelectElement(townEl, ph.townLocked);
+      resetSelectElement(gnEl, ph.gnLocked);
       emitSync();
       if (!provVal) return;
       await loadDependentSelect(
@@ -248,6 +271,7 @@
       if (distEl) distEl.value = distVal;
       resetSelectElement(dsEl, ph.dsLocked);
       resetSelectElement(townEl, ph.townLocked);
+      resetSelectElement(gnEl, ph.gnLocked);
       emitSync();
       if (!distVal) return;
       await loadDependentSelect(
@@ -263,14 +287,31 @@
       const dsVal = val ? String(val) : '';
       if (dsEl) dsEl.value = dsVal;
       resetSelectElement(townEl, ph.townLocked);
+      resetSelectElement(gnEl, ph.gnLocked);
       emitSync();
       if (!dsVal) return;
-      await loadDependentSelect(
-        `/api/public/locations/towns?dsDivisionId=${encodeURIComponent(dsVal)}`,
-        townEl,
-        ph.townEmpty,
-        (tw) => localizedField(tw, 'name')
-      );
+      const tasks = [];
+      if (townEl) {
+        tasks.push(
+          loadDependentSelect(
+            `/api/public/locations/towns?dsDivisionId=${encodeURIComponent(dsVal)}`,
+            townEl,
+            ph.townEmpty,
+            (tw) => localizedField(tw, 'name')
+          )
+        );
+      }
+      if (gnEl) {
+        tasks.push(
+          loadDependentSelect(
+            `/api/public/locations/gn-divisions?dsDivisionId=${encodeURIComponent(dsVal)}`,
+            gnEl,
+            ph.gnEmpty,
+            buildGnOptionLabel
+          )
+        );
+      }
+      await Promise.all(tasks);
       emitSync();
     };
 
@@ -280,14 +321,15 @@
       resetSelectElement(distEl, ph.districtLocked);
       resetSelectElement(dsEl, ph.dsLocked);
       resetSelectElement(townEl, ph.townLocked);
+      resetSelectElement(gnEl, ph.gnLocked);
       emitSync();
     };
 
-    const setTown = (val) => {
-      const twVal = val ? String(val) : '';
-      if (townEl) {
-        const hasMatch = twVal && Array.from(townEl.options).some((o) => String(o.value) === twVal);
-        townEl.value = hasMatch ? twVal : '';
+    const setChildValue = (selectEl, val) => {
+      const targetVal = val ? String(val) : '';
+      if (selectEl) {
+        const hasMatch = targetVal && Array.from(selectEl.options).some((o) => String(o.value) === targetVal);
+        selectEl.value = hasMatch ? targetVal : '';
       }
       emitSync();
     };
@@ -300,6 +342,7 @@
       for (const opt of selectEl.options) {
         if (!opt.value) continue;
         if (String(opt.value) === raw) return opt.value;
+        if (opt.dataset.gnCode && opt.dataset.gnCode.toLowerCase() === needle) return opt.value;
         if ((opt.dataset.nameEn || '').trim().toLowerCase() === needle) return opt.value;
         if (opt.textContent.trim().toLowerCase() === needle) return opt.value;
         if (stripProvince && opt.dataset.nameEn && stripProv(opt.dataset.nameEn) === stripProv(needle)) {
@@ -329,13 +372,18 @@
 
       const townParam = params.get('townId') || params.get('town');
       const matchedTown = matchOptionValue(townEl, townParam, false);
-      if (matchedTown) setTown(matchedTown);
+      if (matchedTown) setChildValue(townEl, matchedTown);
+
+      const gnParam = params.get('gnDivisionId') || params.get('gnDivision') || params.get('gn_division');
+      const matchedGn = matchOptionValue(gnEl, gnParam, false);
+      if (matchedGn) setChildValue(gnEl, matchedGn);
     };
 
     provEl?.addEventListener('change', (e) => setProvince(e.target.value));
     distEl?.addEventListener('change', (e) => setDistrict(e.target.value));
     dsEl?.addEventListener('change', (e) => setDsDivision(e.target.value));
     townEl?.addEventListener('change', () => emitSync());
+    gnEl?.addEventListener('change', () => emitSync());
 
     return { populateProvinces, refreshLanguage, setProvince, reset, restoreFromParams };
   }
@@ -1019,13 +1067,22 @@
       ['province', 'filterProvince', state.filters.provinceId],
       ['district', 'filterDistrict', state.filters.districtId],
       ['dsDivision', 'filterDsDivision', state.filters.dsDivisionId],
-      ['town', 'filterTown', state.filters.townId]
+      ['gnDivision', 'filterGnDivision', state.filters.gnDivisionId]
     ];
     for (const [paramKey, selectId, idVal] of locParams) {
       if (!idVal) continue;
-      const canonical = getSelectedOptionCanonicalLabel(document.getElementById(selectId));
-      if (canonical) params.set(paramKey, canonical);
-      else params.set(`${paramKey}Id`, idVal);
+      const selectEl = document.getElementById(selectId);
+      const selectedOpt = selectEl?.options[selectEl.selectedIndex];
+      if (selectedOpt?.dataset?.ambiguous === '1') {
+        params.set(`${paramKey}Id`, idVal);
+      } else {
+        const canonical = getSelectedOptionCanonicalLabel(selectEl);
+        if (canonical) params.set(paramKey, canonical);
+        else params.set(`${paramKey}Id`, idVal);
+      }
+    }
+    if (state.filters.townId) {
+      params.set('townId', state.filters.townId);
     }
 
     if (state.filters.sort && state.filters.sort !== 'featured') {
@@ -1115,12 +1172,13 @@
       f.provinceId ||
       f.districtId ||
       f.dsDivisionId ||
-      f.townId
+      f.townId ||
+      f.gnDivisionId
     );
   }
 
   function getSelectedLocationLabels() {
-    const raw = ['filterProvince', 'filterDistrict', 'filterDsDivision', 'filterTown']
+    const raw = ['filterProvince', 'filterDistrict', 'filterDsDivision', 'filterGnDivision']
       .map((id) => {
         const el = document.getElementById(id);
         if (!el || !el.value) return '';
@@ -1224,7 +1282,7 @@
         ['search_label_province', 'filterProvince'],
         ['search_label_district', 'filterDistrict'],
         ['search_label_ds_division', 'filterDsDivision'],
-        ['search_label_town', 'filterTown']
+        ['search_label_gn_division', 'filterGnDivision']
       ];
       for (const [labelKey, selId] of locSelects) {
         const el = document.getElementById(selId);
@@ -1297,6 +1355,9 @@
         const catLabel = formatBizCategoriesText(biz);
         const subLabel = formatBizSubcategoriesText(biz);
         const districtLabel = localizedField(biz, 'district');
+        const dsLabel = localizedField(biz, 'ds_division');
+        const gnLabel = biz.gn_division_en ? localizedField(biz, 'gn_division') : '';
+        const cardLocParts = [gnLabel || biz.town_en, dsLabel, districtLabel].filter(Boolean);
         const cover = biz.featured_image_url || biz.photo1_url || biz.photo2_url || '/assets/defaults/site/promo-1.svg';
         const logo = biz.logo_url || '/assets/defaults/categories/shops-stores.svg';
         const ratingBadge = biz.review_count > 0 ? `★ ${biz.avg_rating} (${biz.review_count})` : `★ ${t('verified_badge')}`;
@@ -1315,7 +1376,7 @@
               </div>
               <h3 class="biz-title">${escapeHtml(biz.business_name)}</h3>
               <p class="biz-desc">${escapeHtml(biz.description)}</p>
-              <div class="biz-location">📍 ${escapeHtml(biz.town_en)}, ${escapeHtml(biz.ds_division_en)}, ${escapeHtml(districtLabel)}</div>
+              <div class="biz-location">📍 ${escapeHtml(cardLocParts.join(', '))}</div>
               <div class="biz-actions">
                 <a href="tel:${escapeHtml(biz.phone)}" class="btn btn-outline btn-sm">📞 ${escapeHtml(t('btn_call'))}</a>
                 <a href="${escapeHtml(biz.whatsapp_url)}" target="_blank" rel="noopener" class="btn btn-whatsapp btn-sm">💬 ${escapeHtml(t('btn_whatsapp'))}</a>
@@ -1502,6 +1563,10 @@
     if (resSort) resSort.value = validSort;
 
     await filterLocationChain?.restoreFromParams(params);
+    const rawTownId = params.get('townId');
+    if (rawTownId && /^\d+$/.test(rawTownId)) {
+      state.filters.townId = rawTownId;
+    }
     syncProgressiveFilters();
     renderCategories();
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -1549,7 +1614,7 @@
         <div class="form-grid-2" style="background:var(--surface-2);padding:14px;border-radius:12px;border:1px solid var(--border);font-size:13.5px;margin-bottom:14px;">
           <div><strong>${escapeHtml(t('label_owner'))}:</strong> ${escapeHtml(biz.owner_name)}</div>
           <div><strong>${escapeHtml(t('label_views'))}:</strong> ${biz.views_count}</div>
-          <div class="full"><strong>${escapeHtml(t('label_location'))}:</strong> ${escapeHtml(biz.town_en)}, ${escapeHtml(biz.ds_division_en)}, ${escapeHtml(localizedField(biz, 'district'))}, ${escapeHtml(localizedField(biz, 'province'))}</div>
+          <div class="full"><strong>${escapeHtml(t('label_location'))}:</strong> ${escapeHtml([biz.gn_division_en ? localizedField(biz, 'gn_division') : '', biz.town_en, localizedField(biz, 'ds_division'), localizedField(biz, 'district'), localizedField(biz, 'province')].filter(Boolean).join(', '))}</div>
           <div class="full"><strong>${escapeHtml(t('label_address'))}:</strong> ${escapeHtml(biz.full_address)}</div>
         </div>
 
@@ -1937,7 +2002,7 @@
       provinceId: 'filterProvince',
       districtId: 'filterDistrict',
       dsDivisionId: 'filterDsDivision',
-      townId: 'filterTown',
+      gnDivisionId: 'filterGnDivision',
       mirrorProvinceId: 'hdrProvinceQuick',
       placeholders: {
         provinceEmpty: 'filter_all_provinces',
@@ -1945,14 +2010,14 @@
         districtEmpty: 'select_district',
         dsLocked: 'select_district_first',
         dsEmpty: 'select_ds_division',
-        townLocked: 'select_ds_first',
-        townEmpty: 'select_town'
+        gnLocked: 'select_ds_first',
+        gnEmpty: 'filter_all_gn_divisions'
       },
-      onSync: ({ provinceId, districtId, dsDivisionId, townId }) => {
+      onSync: ({ provinceId, districtId, dsDivisionId, gnDivisionId }) => {
         state.filters.provinceId = provinceId;
         state.filters.districtId = districtId;
         state.filters.dsDivisionId = dsDivisionId;
-        state.filters.townId = townId;
+        state.filters.gnDivisionId = gnDivisionId;
       }
     });
 
@@ -1960,7 +2025,12 @@
       provinceId: 'regProvince',
       districtId: 'regDistrict',
       dsDivisionId: 'regDsDivision',
-      townId: 'regTown'
+      townId: 'regTown',
+      gnDivisionId: 'regGnDivision',
+      placeholders: {
+        gnLocked: 'select_gn_division',
+        gnEmpty: 'select_gn_division'
+      }
     });
 
     document.querySelectorAll('.lang-btn').forEach((btn) => {
@@ -2261,7 +2331,8 @@
       state.filters.provinceId = document.getElementById('filterProvince').value;
       state.filters.districtId = document.getElementById('filterDistrict').value;
       state.filters.dsDivisionId = document.getElementById('filterDsDivision').value;
-      state.filters.townId = document.getElementById('filterTown').value;
+      state.filters.townId = '';
+      state.filters.gnDivisionId = document.getElementById('filterGnDivision').value;
       state.filters.sort = document.getElementById('filterSort').value;
       const hdrSearchEl = document.getElementById('hdrSearchInput');
       if (hdrSearchEl) hdrSearchEl.value = state.filters.q;
@@ -2290,6 +2361,7 @@
         districtId: '',
         dsDivisionId: '',
         townId: '',
+        gnDivisionId: '',
         sort: 'featured'
       };
       document.getElementById('filterKeyword').value = '';

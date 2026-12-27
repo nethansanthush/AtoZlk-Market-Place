@@ -122,6 +122,20 @@ function getDb() {
       FOREIGN KEY (ds_division_id) REFERENCES ds_divisions(id) ON DELETE CASCADE
     );
 
+    CREATE TABLE IF NOT EXISTS gn_divisions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      ds_division_id INTEGER NOT NULL,
+      gn_code TEXT NOT NULL,
+      name_en TEXT NOT NULL,
+      name_si TEXT NOT NULL DEFAULT '',
+      name_ta TEXT NOT NULL DEFAULT '',
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      UNIQUE (ds_division_id, gn_code),
+      FOREIGN KEY (ds_division_id) REFERENCES ds_divisions(id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_gn_divisions_ds ON gn_divisions(ds_division_id, sort_order, name_en);
+
     CREATE TABLE IF NOT EXISTS businesses (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       owner_name TEXT NOT NULL,
@@ -137,6 +151,7 @@ function getDb() {
       district_id INTEGER NOT NULL,
       ds_division_id INTEGER NOT NULL,
       town_id INTEGER NOT NULL,
+      gn_division_id INTEGER,
       full_address TEXT NOT NULL,
       google_maps_url TEXT NOT NULL,
       website_url TEXT NOT NULL DEFAULT '',
@@ -157,7 +172,8 @@ function getDb() {
       FOREIGN KEY (province_id) REFERENCES provinces(id),
       FOREIGN KEY (district_id) REFERENCES districts(id),
       FOREIGN KEY (ds_division_id) REFERENCES ds_divisions(id),
-      FOREIGN KEY (town_id) REFERENCES towns(id)
+      FOREIGN KEY (town_id) REFERENCES towns(id),
+      FOREIGN KEY (gn_division_id) REFERENCES gn_divisions(id) ON DELETE SET NULL
     );
 
     CREATE INDEX IF NOT EXISTS idx_businesses_status ON businesses(status);
@@ -291,6 +307,12 @@ function getDb() {
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
   `);
+
+  const businessColumns = db.prepare('PRAGMA table_info(businesses)').all().map((col) => col.name);
+  if (!businessColumns.includes('gn_division_id')) {
+    db.exec('ALTER TABLE businesses ADD COLUMN gn_division_id INTEGER REFERENCES gn_divisions(id) ON DELETE SET NULL');
+  }
+  db.exec('CREATE INDEX IF NOT EXISTS idx_businesses_gn_division ON businesses(gn_division_id);');
 
   dbInstance = db;
   return dbInstance;

@@ -133,14 +133,14 @@
                   </select>
                 </div>
                 <div class="search-field" id="filterFieldDsDivision">
-                  <label class="search-field-label" for="filterDsDivision" data-i18n="search_label_ds_division">DS Division</label>
+                  <label class="search-field-label" for="filterDsDivision" data-i18n="search_label_ds_division">Divisional Secretariat Division</label>
                   <select id="filterDsDivision" class="form-select" disabled>
                     <option value="" data-i18n="select_district_first">Select District first</option>
                   </select>
                 </div>
-                <div class="search-field" id="filterFieldTown">
-                  <label class="search-field-label" for="filterTown" data-i18n="label_town_area">Town / Area</label>
-                  <select id="filterTown" class="form-select" disabled>
+                <div class="search-field" id="filterFieldGnDivision">
+                  <label class="search-field-label" for="filterGnDivision" data-i18n="search_label_gn_division">Grama Niladhari Division</label>
+                  <select id="filterGnDivision" class="form-select" disabled>
                     <option value="" data-i18n="select_ds_first">Select DS Division first</option>
                   </select>
                 </div>
@@ -511,6 +511,12 @@
             <label data-i18n="reg_town"></label>
             <select name="town_id" id="regTown" class="form-select" required disabled>
               <option value="" data-i18n="select_town">Select Town</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label data-i18n="reg_gn"></label>
+            <select name="gn_division_id" id="regGnDivision" class="form-select" disabled>
+              <option value="" data-i18n="select_gn_division">Select GN Division</option>
             </select>
           </div>
           <div class="form-group full">

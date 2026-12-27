@@ -653,3 +653,115 @@ test('10. PWA manifest, service worker, icons, and install markup serve cleanly'
   const adminHtml = await (await fetch(`${baseUrl}/admin.html`)).text();
   assert.equal(adminHtml.includes('/sw.js'), false);
 });
+
+test('11. Official 340 DS & 14,008 GN Divisions cascading hierarchy, registration, admin edit, and search', async () => {
+  const db = getDb();
+  assert.equal(db.prepare('SELECT COUNT(*) AS c FROM provinces').get().c, 9);
+  assert.equal(db.prepare('SELECT COUNT(*) AS c FROM districts').get().c, 25);
+  assert.equal(db.prepare('SELECT COUNT(*) AS c FROM ds_divisions').get().c, 340);
+  assert.equal(db.prepare('SELECT COUNT(*) AS c FROM gn_divisions').get().c, 14008);
+  assert.equal(
+    db.prepare('SELECT COUNT(*) AS c FROM ds_divisions WHERE name_si = name_en OR name_ta = name_en').get().c,
+    0
+  );
+
+  // Empty DS query returns []
+  const emptyGnRes = await fetch(`${baseUrl}/api/public/locations/gn-divisions`);
+  assert.equal(emptyGnRes.status, 200);
+  assert.deepEqual(await emptyGnRes.json(), []);
+
+  // Cascading hierarchy lookup: Colombo -> Colombo -> Colombo DS -> GN Divisions & Towns
+  const bootstrap = await (await fetch(`${baseUrl}/api/public/bootstrap`)).json();
+  const prov = bootstrap.provinces.find((p) => p.name_en.includes('Western'));
+  const dists = await (await fetch(`${baseUrl}/api/public/locations/districts?provinceId=${prov.id}`)).json();
+  const colDist = dists.find((d) => d.name_en === 'Colombo');
+  const dss = await (await fetch(`${baseUrl}/api/public/locations/ds-divisions?districtId=${colDist.id}`)).json();
+  const colDs = dss.find((ds) => ds.name_en === 'Colombo');
+  const otherDs = dss.find((ds) => ds.id !== colDs.id);
+
+  assert.ok(colDs.name_si && colDs.name_si !== colDs.name_en);
+  assert.ok(colDs.name_ta && colDs.name_ta !== colDs.name_en);
+
+  const gns = await (await fetch(`${baseUrl}/api/public/locations/gn-divisions?dsDivisionId=${colDs.id}`)).json();
+  const towns = await (await fetch(`${baseUrl}/api/public/locations/towns?dsDivisionId=${colDs.id}`)).json();
+  const otherGns = await (await fetch(`${baseUrl}/api/public/locations/gn-divisions?dsDivisionId=${otherDs.id}`)).json();
+  assert.ok(gns.length > 0 && towns.length > 0 && otherGns.length > 0);
+  const targetGn = gns[0];
+  const altGn = gns[1] || otherGns[0];
+
+  // Mismatched GN division rejected
+  const cat = bootstrap.categories[0];
+  const badForm = new FormData();
+  badForm.set('owner_name', 'GN Mismatch Tester');
+  badForm.set('phone', '0771112233');
+  badForm.set('whatsapp', '0771112233');
+  badForm.set('email', 'gn-mismatch@example.com');
+  badForm.set('owner_password', 'TestPass123');
+  badForm.set('category_id', String(cat.id));
+  badForm.set('business_name', 'GN Mismatch Shop');
+  badForm.set('description', 'Testing invalid GN mismatch');
+  badForm.set('province_id', String(prov.id));
+  badForm.set('district_id', String(colDist.id));
+  badForm.set('ds_division_id', String(colDs.id));
+  badForm.set('town_id', String(towns[0].id));
+  badForm.set('gn_division_id', String(otherGns[0].id));
+  badForm.set('full_address', '10 Main St, Colombo');
+  badForm.set('google_maps_location', '6.9271, 79.8612');
+  badForm.set('logo', new Blob([TINY_PNG], { type: 'image/png' }), 'logo.png');
+  badForm.set('photo1', new Blob([TINY_PNG], { type: 'image/png' }), 'p1.png');
+  badForm.set('photo2', new Blob([TINY_PNG], { type: 'image/png' }), 'p2.png');
+  const badReg = await fetch(`${baseUrl}/api/public/businesses/register`, { method: 'POST', body: badForm });
+  assert.equal(badReg.status, 400);
+  assert.equal((await badReg.json()).error, 'INVALID_LOCATION_HIERARCHY');
+
+  // Valid registration WITH gn_division_id
+  badForm.set('email', 'gn-valid@example.com');
+  badForm.set('business_name', 'GN Valid Traders');
+  badForm.set('gn_division_id', String(targetGn.id));
+  const okReg = await fetch(`${baseUrl}/api/public/businesses/register`, { method: 'POST', body: badForm });
+  assert.equal(okReg.status, 201);
+  const created = await okReg.json();
+
+  // Admin approves & filters by gnDivisionId and backward-compatible townId
+  const adminLogin = await fetch(`${baseUrl}/api/admin/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'nilan1616@gmail.com', password: config.admin.initialPassword })
+  });
+  const adminCookie = extractCookie(adminLogin, 'atozlk_admin_session');
+
+  const approveRes = await fetch(`${baseUrl}/api/admin/businesses/${created.id}/status`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+    body: JSON.stringify({ action: 'approve' })
+  });
+  assert.equal(approveRes.status, 200);
+
+  // Also confirm earlier businesses without GN division stay intact with gn_division_id = null
+  const legacyList = await (await fetch(`${baseUrl}/api/public/businesses`)).json();
+  const legacyBiz = legacyList.find((b) => b.business_name === 'LankaTech Electronics');
+  assert.ok(legacyBiz && legacyBiz.gn_division_id === null);
+
+  const byGn = await (await fetch(`${baseUrl}/api/public/businesses?gnDivisionId=${targetGn.id}`)).json();
+  assert.ok(byGn.some((b) => b.id === created.id && b.gn_division_id === targetGn.id && b.gn_division_en === targetGn.name_en));
+
+  const byWrongGn = await (await fetch(`${baseUrl}/api/public/businesses?gnDivisionId=${otherGns[0].id}`)).json();
+  assert.equal(byWrongGn.some((b) => b.id === created.id), false);
+
+  const byTownCompat = await (await fetch(`${baseUrl}/api/public/businesses?townId=${towns[0].id}`)).json();
+  assert.ok(byTownCompat.some((b) => b.id === created.id));
+
+  // Admin updates gn_division_id cleanly
+  const editFd = new FormData();
+  editFd.set('gn_division_id', String(altGn.id));
+  const editRes = await fetch(`${baseUrl}/api/admin/businesses/${created.id}`, {
+    method: 'PUT',
+    headers: { Cookie: adminCookie },
+    body: editFd
+  });
+  assert.equal(editRes.status, 200);
+
+  const detail = await (await fetch(`${baseUrl}/api/public/businesses/${created.id}`)).json();
+  assert.equal(detail.gn_division_id, altGn.id);
+  assert.equal(detail.gn_division_en, altGn.name_en);
+});

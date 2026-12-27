@@ -422,6 +422,9 @@
       state.categories = Array.isArray(catData.categories) ? catData.categories : [];
       state.subcategories = Array.isArray(catData.subcategories) ? catData.subcategories : [];
     }
+    if (!state.locations) {
+      state.locations = await request('/api/admin/locations');
+    }
     const biz = await request(`/api/admin/businesses/${id}`);
     const bizCatIds = Array.isArray(biz.category_ids) ? biz.category_ids : [];
     const bizSubIds = Array.isArray(biz.subcategory_ids) ? biz.subcategory_ids : [];
@@ -434,6 +437,10 @@
 
     const catOpts = (state.categories || [])
       .map((c) => `<option value="${c.id}">${escapeHtml(c.name_en)}</option>`)
+      .join('');
+    const loc = state.locations;
+    const admProvOpts = (loc?.provinces || [])
+      .map((p) => `<option value="${p.id}" ${Number(p.id) === Number(biz.province_id) ? 'selected' : ''}>${escapeHtml(p.name_en)}</option>`)
       .join('');
 
     openAdminModal(
@@ -460,6 +467,11 @@
             <div id="admEditSubTags" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
           </div>
           <div class="form-group full"><label>Description</label><textarea name="description" rows="3" class="form-textarea">${escapeHtml(biz.description)}</textarea></div>
+          <div class="form-group"><label>Province</label><select name="province_id" id="admEditProvince" class="form-select">${admProvOpts}</select></div>
+          <div class="form-group"><label>District</label><select name="district_id" id="admEditDistrict" class="form-select"></select></div>
+          <div class="form-group"><label>Divisional Secretariat Division</label><select name="ds_division_id" id="admEditDsDivision" class="form-select"></select></div>
+          <div class="form-group"><label>Town</label><select name="town_id" id="admEditTown" class="form-select"></select></div>
+          <div class="form-group full"><label>Grama Niladhari Division (Optional)</label><select name="gn_division_id" id="admEditGnDivision" class="form-select"><option value="">None / Not specified</option></select></div>
           <div class="form-group full"><label>Full Address</label><input type="text" name="full_address" class="form-control" value="${escapeHtml(biz.full_address)}"></div>
           <div class="form-group"><label>Google Maps Link</label><input type="text" name="google_maps_url" class="form-control" value="${escapeHtml(biz.google_maps_url)}"></div>
           <div class="form-group"><label>Website URL</label><input type="text" name="website_url" class="form-control" value="${escapeHtml(biz.website_url)}"></div>
@@ -531,6 +543,56 @@
     };
 
     renderAdminEditCatTags();
+
+    const editProvEl = document.getElementById('admEditProvince');
+    const editDistEl = document.getElementById('admEditDistrict');
+    const editDsEl = document.getElementById('admEditDsDivision');
+    const editTownEl = document.getElementById('admEditTown');
+    const editGnEl = document.getElementById('admEditGnDivision');
+
+    const loadEditGns = async (dsId, preserveGnId = '') => {
+      if (!editGnEl) return;
+      if (!dsId) {
+        editGnEl.innerHTML = '<option value="">None / Not specified</option>';
+        return;
+      }
+      const gns = await request(`/api/admin/locations/gn-divisions?dsDivisionId=${encodeURIComponent(dsId)}`);
+      editGnEl.innerHTML = '<option value="">None / Not specified</option>' +
+        gns.map((g) => `<option value="${g.id}" ${Number(g.id) === Number(preserveGnId) ? 'selected' : ''}>${escapeHtml(g.name_en)} (${escapeHtml(g.gn_code)})</option>`).join('');
+    };
+
+    const syncEditTowns = (dsId, preserveTownId = '') => {
+      const tws = (loc?.towns || []).filter((t) => Number(t.ds_division_id) === Number(dsId));
+      editTownEl.innerHTML = tws
+        .map((t) => `<option value="${t.id}" ${Number(t.id) === Number(preserveTownId) ? 'selected' : ''}>${escapeHtml(t.name_en)}</option>`)
+        .join('');
+    };
+
+    const syncEditDs = async (distId, preserveDsId = '', preserveTownId = '', preserveGnId = '') => {
+      const dss = (loc?.dsDivisions || []).filter((ds) => Number(ds.district_id) === Number(distId));
+      editDsEl.innerHTML = dss
+        .map((ds) => `<option value="${ds.id}" ${Number(ds.id) === Number(preserveDsId) ? 'selected' : ''}>${escapeHtml(ds.name_en)}</option>`)
+        .join('');
+      const activeDs = editDsEl.value;
+      syncEditTowns(activeDs, preserveTownId);
+      await loadEditGns(activeDs, preserveGnId);
+    };
+
+    const syncEditDists = async (provId, preserveDistId = '', preserveDsId = '', preserveTownId = '', preserveGnId = '') => {
+      const dists = (loc?.districts || []).filter((d) => Number(d.province_id) === Number(provId));
+      editDistEl.innerHTML = dists
+        .map((d) => `<option value="${d.id}" ${Number(d.id) === Number(preserveDistId) ? 'selected' : ''}>${escapeHtml(d.name_en)}</option>`)
+        .join('');
+      await syncEditDs(editDistEl.value, preserveDsId, preserveTownId, preserveGnId);
+    };
+
+    await syncEditDists(biz.province_id, biz.district_id, biz.ds_division_id, biz.town_id, biz.gn_division_id || '');
+    editProvEl?.addEventListener('change', (e) => syncEditDists(e.target.value));
+    editDistEl?.addEventListener('change', (e) => syncEditDs(e.target.value));
+    editDsEl?.addEventListener('change', async (e) => {
+      syncEditTowns(e.target.value);
+      await loadEditGns(e.target.value);
+    });
 
     document.getElementById('admEditCatAdd')?.addEventListener('change', (e) => {
       const cid = Number(e.target.value);
@@ -750,6 +812,7 @@
         <div class="kpi-card"><div class="kpi-label">Provinces</div><div class="kpi-value">${loc.provinces.length}</div></div>
         <div class="kpi-card"><div class="kpi-label">Districts</div><div class="kpi-value">${loc.districts.length}</div></div>
         <div class="kpi-card"><div class="kpi-label">DS Divisions</div><div class="kpi-value">${loc.dsDivisions.length}</div></div>
+        <div class="kpi-card"><div class="kpi-label">GN Divisions</div><div class="kpi-value">${Number(loc.gnDivisionsCount || 0).toLocaleString()}</div></div>
         <div class="kpi-card"><div class="kpi-label">Towns</div><div class="kpi-value">${loc.towns.length}</div></div>
       </div>
 

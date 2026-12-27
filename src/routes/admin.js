@@ -248,12 +248,13 @@ router.get('/businesses', (req, res) => {
   const rows = db
     .prepare(`
       SELECT b.id, b.owner_name, b.phone, b.whatsapp, b.email, b.category_id, b.subcategory_id,
-             b.business_name, b.description, b.province_id, b.district_id, b.ds_division_id, b.town_id,
+             b.business_name, b.description, b.province_id, b.district_id, b.ds_division_id, b.town_id, b.gn_division_id,
              b.full_address, b.google_maps_url, b.website_url, b.logo_url, b.photo1_url, b.photo2_url,
              b.status, b.rejection_reason, b.is_featured, b.featured_order, b.featured_image_url,
              b.views_count, b.created_at, b.updated_at, b.approved_at,
              c.name_en AS category_en, sc.name_en AS subcategory_en,
-             p.name_en AS province_en, d.name_en AS district_en, ds.name_en AS ds_division_en, t.name_en AS town_en
+             p.name_en AS province_en, d.name_en AS district_en, ds.name_en AS ds_division_en, t.name_en AS town_en,
+             gn.gn_code AS gn_division_code, gn.name_en AS gn_division_en
       FROM businesses b
       LEFT JOIN categories c ON c.id = b.category_id
       LEFT JOIN subcategories sc ON sc.id = b.subcategory_id
@@ -261,6 +262,7 @@ router.get('/businesses', (req, res) => {
       LEFT JOIN districts d ON d.id = b.district_id
       LEFT JOIN ds_divisions ds ON ds.id = b.ds_division_id
       LEFT JOIN towns t ON t.id = b.town_id
+      LEFT JOIN gn_divisions gn ON gn.id = b.gn_division_id
       WHERE ${where.join(' AND ')}
       ORDER BY CASE b.status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END, b.created_at DESC, b.id DESC
     `)
@@ -274,12 +276,13 @@ router.get('/businesses/:id', (req, res) => {
   const row = db
     .prepare(`
       SELECT b.id, b.owner_name, b.phone, b.whatsapp, b.email, b.category_id, b.subcategory_id,
-             b.business_name, b.description, b.province_id, b.district_id, b.ds_division_id, b.town_id,
+             b.business_name, b.description, b.province_id, b.district_id, b.ds_division_id, b.town_id, b.gn_division_id,
              b.full_address, b.google_maps_url, b.website_url, b.logo_url, b.photo1_url, b.photo2_url,
              b.status, b.rejection_reason, b.is_featured, b.featured_order, b.featured_image_url,
              b.views_count, b.created_at, b.updated_at, b.approved_at,
              c.name_en AS category_en, sc.name_en AS subcategory_en,
-             p.name_en AS province_en, d.name_en AS district_en, ds.name_en AS ds_division_en, t.name_en AS town_en
+             p.name_en AS province_en, d.name_en AS district_en, ds.name_en AS ds_division_en, t.name_en AS town_en,
+             gn.gn_code AS gn_division_code, gn.name_en AS gn_division_en
       FROM businesses b
       LEFT JOIN categories c ON c.id = b.category_id
       LEFT JOIN subcategories sc ON sc.id = b.subcategory_id
@@ -287,6 +290,7 @@ router.get('/businesses/:id', (req, res) => {
       LEFT JOIN districts d ON d.id = b.district_id
       LEFT JOIN ds_divisions ds ON ds.id = b.ds_division_id
       LEFT JOIN towns t ON t.id = b.town_id
+      LEFT JOIN gn_divisions gn ON gn.id = b.gn_division_id
       WHERE b.id = ?
     `)
     .get(Number(req.params.id));
@@ -340,11 +344,32 @@ router.put(
     const websiteUrl =
       b.website_url !== undefined ? sanitizeHttpUrl(b.website_url) : existing.website_url;
 
+    const nextProvinceId = b.province_id ? Number(b.province_id) : existing.province_id;
+    const nextDistrictId = b.district_id ? Number(b.district_id) : existing.district_id;
+    const nextDsDivisionId = b.ds_division_id ? Number(b.ds_division_id) : existing.ds_division_id;
+    const nextTownId = b.town_id ? Number(b.town_id) : existing.town_id;
+    let nextGnDivisionId = existing.gn_division_id ?? null;
+    if (b.gn_division_id !== undefined) {
+      const rawGn = String(b.gn_division_id).trim();
+      nextGnDivisionId = rawGn ? Number(rawGn) : null;
+      if (rawGn) {
+        const validGn = nextGnDivisionId
+          ? db.prepare('SELECT id FROM gn_divisions WHERE id = ? AND ds_division_id = ?').get(nextGnDivisionId, nextDsDivisionId)
+          : null;
+        if (!validGn) {
+          return res.status(400).json({
+            error: 'INVALID_LOCATION_HIERARCHY',
+            message: 'Selected DS Division and GN Division do not match.'
+          });
+        }
+      }
+    }
+
     db.prepare(`
       UPDATE businesses SET
         owner_name = ?, phone = ?, whatsapp = ?, email = ?,
         category_id = ?, subcategory_id = ?, business_name = ?, description = ?,
-        province_id = ?, district_id = ?, ds_division_id = ?, town_id = ?,
+        province_id = ?, district_id = ?, ds_division_id = ?, town_id = ?, gn_division_id = ?,
         full_address = ?, google_maps_url = ?, website_url = ?,
         logo_url = ?, photo1_url = ?, photo2_url = ?, featured_image_url = ?,
         updated_at = datetime('now')
@@ -358,10 +383,11 @@ router.put(
       b.subcategory_id !== undefined ? (b.subcategory_id ? Number(b.subcategory_id) : null) : existing.subcategory_id,
       b.business_name !== undefined ? String(b.business_name).trim() : existing.business_name,
       b.description !== undefined ? String(b.description).trim() : existing.description,
-      b.province_id ? Number(b.province_id) : existing.province_id,
-      b.district_id ? Number(b.district_id) : existing.district_id,
-      b.ds_division_id ? Number(b.ds_division_id) : existing.ds_division_id,
-      b.town_id ? Number(b.town_id) : existing.town_id,
+      nextProvinceId,
+      nextDistrictId,
+      nextDsDivisionId,
+      nextTownId,
+      nextGnDivisionId,
       b.full_address !== undefined ? String(b.full_address).trim() : existing.full_address,
       mapsUrl,
       websiteUrl,
@@ -807,8 +833,20 @@ router.get('/locations', (_req, res) => {
     provinces: db.prepare('SELECT * FROM provinces ORDER BY sort_order ASC, name_en ASC').all(),
     districts: db.prepare('SELECT * FROM districts ORDER BY province_id ASC, sort_order ASC, name_en ASC').all(),
     dsDivisions: db.prepare('SELECT * FROM ds_divisions ORDER BY district_id ASC, sort_order ASC, name_en ASC').all(),
-    towns: db.prepare('SELECT * FROM towns ORDER BY ds_division_id ASC, sort_order ASC, name_en ASC').all()
+    towns: db.prepare('SELECT * FROM towns ORDER BY ds_division_id ASC, sort_order ASC, name_en ASC').all(),
+    gnDivisionsCount: db.prepare('SELECT COUNT(*) AS count FROM gn_divisions').get().count
   });
+});
+
+router.get('/locations/gn-divisions', (req, res) => {
+  const db = getDb();
+  const dsDivisionId = Number(req.query.dsDivisionId);
+  if (!dsDivisionId) return res.json([]);
+  res.json(
+    db
+      .prepare('SELECT * FROM gn_divisions WHERE ds_division_id = ? ORDER BY sort_order ASC, name_en ASC')
+      .all(dsDivisionId)
+  );
 });
 
 router.post('/locations/provinces', (req, res) => {
@@ -851,13 +889,26 @@ router.post('/locations/towns', (req, res) => {
   res.status(201).json({ ok: true, id: Number(info.lastInsertRowid) });
 });
 
+router.post('/locations/gn-divisions', (req, res) => {
+  const db = getDb();
+  const { ds_division_id, gn_code, name_en, name_si, name_ta } = req.body || {};
+  if (!Number(ds_division_id) || !name_en) return res.status(400).json({ error: 'INVALID_INPUT' });
+  const cleanName = String(name_en).trim();
+  const code = String(gn_code || `CUSTOM-${Date.now()}`).trim();
+  const info = db
+    .prepare('INSERT INTO gn_divisions (ds_division_id, gn_code, name_en, name_si, name_ta) VALUES (?, ?, ?, ?, ?)')
+    .run(Number(ds_division_id), code, cleanName, String(name_si || cleanName).trim(), String(name_ta || cleanName).trim());
+  res.status(201).json({ ok: true, id: Number(info.lastInsertRowid) });
+});
+
 router.delete('/locations/:type/:id', (req, res) => {
   const db = getDb();
   const tableMap = {
     provinces: 'provinces',
     districts: 'districts',
     'ds-divisions': 'ds_divisions',
-    towns: 'towns'
+    towns: 'towns',
+    'gn-divisions': 'gn_divisions'
   };
   const table = tableMap[req.params.type];
   if (!table) return res.status(400).json({ error: 'INVALID_LOCATION_TYPE' });
