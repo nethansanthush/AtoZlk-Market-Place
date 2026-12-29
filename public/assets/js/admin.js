@@ -453,7 +453,7 @@
           <div class="form-group"><label>Owner Name</label><input type="text" name="owner_name" class="form-control" value="${escapeHtml(biz.owner_name)}" required></div>
           <div class="form-group"><label>Phone</label><input type="text" name="phone" class="form-control" value="${escapeHtml(biz.phone)}" required></div>
           <div class="form-group"><label>WhatsApp</label><input type="text" name="whatsapp" class="form-control" value="${escapeHtml(biz.whatsapp)}" required></div>
-          <div class="form-group"><label>Email</label><input type="email" name="email" class="form-control" value="${escapeHtml(biz.email)}" required></div>
+          <div class="form-group"><label>Email</label><input type="email" name="email" class="form-control" value="${escapeHtml(biz.email)}"></div>
           <div class="form-group">
             <label id="admEditCatLabel">Categories (${selectedCatIds.length} selected)</label>
             <div style="display:flex;gap:6px;">

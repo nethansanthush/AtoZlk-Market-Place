@@ -765,3 +765,294 @@ test('11. Official 340 DS & 14,008 GN Divisions cascading hierarchy, registratio
   assert.equal(detail.gn_division_id, altGn.id);
   assert.equal(detail.gn_division_en, altGn.name_en);
 });
+
+test('12. Business registration allows optional empty email while still validating non-empty emails', async () => {
+  const bootstrap = await (await fetch(`${baseUrl}/api/public/bootstrap`)).json();
+  const cat = bootstrap.categories[0];
+  const prov = bootstrap.provinces[0];
+  const dists = await (await fetch(`${baseUrl}/api/public/locations/districts?provinceId=${prov.id}`)).json();
+  const dss = await (await fetch(`${baseUrl}/api/public/locations/ds-divisions?districtId=${dists[0].id}`)).json();
+  const towns = await (await fetch(`${baseUrl}/api/public/locations/towns?dsDivisionId=${dss[0].id}`)).json();
+
+  const buildForm = (emailVal, phoneSuffix) => {
+    const fd = new FormData();
+    fd.set('owner_name', `Optional Email Owner ${phoneSuffix}`);
+    fd.set('phone', `07799${phoneSuffix}`);
+    fd.set('whatsapp', `07799${phoneSuffix}`);
+    if (emailVal !== undefined) fd.set('email', emailVal);
+    fd.set('owner_password', 'TestPass123');
+    fd.set('category_id', String(cat.id));
+    fd.set('business_name', `Optional Email Shop ${phoneSuffix}`);
+    fd.set('description', 'Testing optional email field during business registration.');
+    fd.set('province_id', String(prov.id));
+    fd.set('district_id', String(dists[0].id));
+    fd.set('ds_division_id', String(dss[0].id));
+    fd.set('town_id', String(towns[0].id));
+    fd.set('full_address', '15 Temple Rd');
+    fd.set('google_maps_location', '6.9271, 79.8612');
+    fd.set('logo', new Blob([TINY_PNG], { type: 'image/png' }), 'logo.png');
+    fd.set('photo1', new Blob([TINY_PNG], { type: 'image/png' }), 'p1.png');
+    fd.set('photo2', new Blob([TINY_PNG], { type: 'image/png' }), 'p2.png');
+    return fd;
+  };
+
+  // 1. Empty string email succeeds
+  const emptyRes = await fetch(`${baseUrl}/api/public/businesses/register`, {
+    method: 'POST',
+    body: buildForm('', '10001')
+  });
+  assert.equal(emptyRes.status, 201);
+  const emptyCreated = await emptyRes.json();
+
+  const db = getDb();
+  const savedEmpty = db.prepare('SELECT email FROM businesses WHERE id = ?').get(emptyCreated.id);
+  assert.equal(savedEmpty.email, '');
+
+  // 2. Non-empty invalid email is still rejected
+  const invalidRes = await fetch(`${baseUrl}/api/public/businesses/register`, {
+    method: 'POST',
+    body: buildForm('not-an-email', '10002')
+  });
+  assert.equal(invalidRes.status, 400);
+  assert.equal((await invalidRes.json()).error, 'INVALID_EMAIL');
+
+  // 3. Valid email is saved normalized in lowercase
+  const validRes = await fetch(`${baseUrl}/api/public/businesses/register`, {
+    method: 'POST',
+    body: buildForm('ValidOwner@Example.LK', '10003')
+  });
+  assert.equal(validRes.status, 201);
+  const validCreated = await validRes.json();
+  const savedValid = db.prepare('SELECT email FROM businesses WHERE id = ?').get(validCreated.id);
+  assert.equal(savedValid.email, 'validowner@example.lk');
+
+  // 4. Verify registration modal HTML email input is optional and labels have no '*'
+  const homeHtml = await (await fetch(`${baseUrl}/`)).text();
+  assert.match(homeHtml, /<input[^>]*name="email"[^>]*>/);
+  assert.equal(/<input[^>]*name="email"[^>]*\brequired\b/i.test(homeHtml), false);
+});
+
+test('13. WhatsApp notifications include registration details, prevent duplicates, and keep fallback wa.me links', async () => {
+  const bootstrap = await (await fetch(`${baseUrl}/api/public/bootstrap`)).json();
+  const cat = bootstrap.categories[0];
+  const prov = bootstrap.provinces.find((p) => p.name_en.includes('Western'));
+  const dists = await (await fetch(`${baseUrl}/api/public/locations/districts?provinceId=${prov.id}`)).json();
+  const colDist = dists.find((d) => d.name_en === 'Colombo');
+  const dss = await (await fetch(`${baseUrl}/api/public/locations/ds-divisions?districtId=${colDist.id}`)).json();
+  const colDs = dss.find((ds) => ds.name_en === 'Colombo');
+  const towns = await (await fetch(`${baseUrl}/api/public/locations/towns?dsDivisionId=${colDs.id}`)).json();
+  const gns = await (await fetch(`${baseUrl}/api/public/locations/gn-divisions?dsDivisionId=${colDs.id}`)).json();
+  const targetTown = towns[0];
+  const targetGn = gns[0];
+
+  const secretPassword = 'UltraSecretOwnerPassword#991';
+  const regForm = new FormData();
+  regForm.set('owner_name', 'Nimali Perera');
+  regForm.set('phone', '0772223344');
+  regForm.set('whatsapp', '0772223344');
+  regForm.set('email', '');
+  regForm.set('owner_password', secretPassword);
+  regForm.set('category_id', String(cat.id));
+  regForm.set('business_name', 'Nimali Fresh Mart');
+  regForm.set('description', 'Fresh goods in Colombo.');
+  regForm.set('province_id', String(prov.id));
+  regForm.set('district_id', String(colDist.id));
+  regForm.set('ds_division_id', String(colDs.id));
+  regForm.set('town_id', String(targetTown.id));
+  regForm.set('gn_division_id', String(targetGn.id));
+  regForm.set('full_address', '99 Harbor Rd, Colombo');
+  regForm.set('google_maps_location', '6.9271, 79.8612');
+  regForm.set('logo', new Blob([TINY_PNG], { type: 'image/png' }), 'logo.png');
+  regForm.set('photo1', new Blob([TINY_PNG], { type: 'image/png' }), 'p1.png');
+  regForm.set('photo2', new Blob([TINY_PNG], { type: 'image/png' }), 'p2.png');
+
+  const regRes = await fetch(`${baseUrl}/api/public/businesses/register`, { method: 'POST', body: regForm });
+  assert.equal(regRes.status, 201);
+  const { id: bizId } = await regRes.json();
+
+  const db = getDb();
+  const adminNotifs = db
+    .prepare("SELECT * FROM notifications WHERE business_id = ? AND event_type = 'new_business_submission'")
+    .all(bizId);
+  assert.equal(adminNotifs.length, 1);
+  const adminNotif = adminNotifs[0];
+  assert.equal(adminNotif.recipient_role, 'admin');
+  assert.equal(adminNotif.channel, 'whatsapp_link');
+  assert.equal(adminNotif.status, 'pending');
+  assert.ok(adminNotif.whatsapp_url.startsWith('https://wa.me/94'));
+  assert.ok(adminNotif.message_text.includes('NEW BUSINESS REGISTRATION'));
+  assert.ok(adminNotif.message_text.includes('Nimali Fresh Mart'));
+  assert.ok(adminNotif.message_text.includes('Nimali Perera'));
+  assert.ok(adminNotif.message_text.includes('94772223344'));
+  assert.ok(adminNotif.message_text.includes(cat.name_en));
+  assert.ok(adminNotif.message_text.includes(prov.name_en));
+  assert.ok(adminNotif.message_text.includes(colDist.name_en));
+  assert.ok(adminNotif.message_text.includes(colDs.name_en));
+  assert.ok(adminNotif.message_text.includes(targetGn.name_en));
+  assert.ok(adminNotif.message_text.includes(targetTown.name_en));
+  assert.equal(adminNotif.message_text.includes(secretPassword), false);
+
+  const adminLogin = await fetch(`${baseUrl}/api/admin/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'nilan1616@gmail.com', password: config.admin.initialPassword })
+  });
+  const adminCookie = extractCookie(adminLogin, 'atozlk_admin_session');
+
+  // Approve once -> triggers owner WhatsApp notification
+  const approve1 = await fetch(`${baseUrl}/api/admin/businesses/${bizId}/status`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+    body: JSON.stringify({ action: 'approve' })
+  });
+  assert.equal(approve1.status, 200);
+
+  const approvedNotifs1 = db
+    .prepare("SELECT * FROM notifications WHERE business_id = ? AND event_type = 'business_approved'")
+    .all(bizId);
+  assert.equal(approvedNotifs1.length, 1);
+  assert.equal(approvedNotifs1[0].recipient_role, 'owner');
+  assert.equal(approvedNotifs1[0].recipient_whatsapp, '94772223344');
+  assert.ok(approvedNotifs1[0].message_text.includes('Nimali Fresh Mart'));
+  assert.ok(approvedNotifs1[0].message_text.includes('APPROVED'));
+  assert.ok(approvedNotifs1[0].whatsapp_url.startsWith('https://wa.me/94772223344?text='));
+
+  // Repeat same approval -> NO duplicate notification
+  const approve2 = await fetch(`${baseUrl}/api/admin/businesses/${bizId}/status`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+    body: JSON.stringify({ action: 'approve' })
+  });
+  assert.equal(approve2.status, 200);
+  const approvedNotifs2 = db
+    .prepare("SELECT * FROM notifications WHERE business_id = ? AND event_type = 'business_approved'")
+    .all(bizId);
+  assert.equal(approvedNotifs2.length, 1);
+
+  // Unrelated Admin PUT edit -> NO duplicate approval notification
+  const editFd = new FormData();
+  editFd.set('description', 'Updated shop description only.');
+  const editRes = await fetch(`${baseUrl}/api/admin/businesses/${bizId}`, {
+    method: 'PUT',
+    headers: { Cookie: adminCookie },
+    body: editFd
+  });
+  assert.equal(editRes.status, 200);
+  assert.equal(
+    db.prepare("SELECT COUNT(*) AS c FROM notifications WHERE business_id = ? AND event_type = 'business_approved'").get(bizId).c,
+    1
+  );
+
+  // Reject once -> triggers owner rejection notification with reason
+  const reject1 = await fetch(`${baseUrl}/api/admin/businesses/${bizId}/status`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+    body: JSON.stringify({ action: 'reject', reason: 'Unclear shop photo uploaded.' })
+  });
+  assert.equal(reject1.status, 200);
+
+  const rejectNotifs1 = db
+    .prepare("SELECT * FROM notifications WHERE business_id = ? AND event_type = 'business_rejected'")
+    .all(bizId);
+  assert.equal(rejectNotifs1.length, 1);
+  assert.equal(rejectNotifs1[0].recipient_role, 'owner');
+  assert.equal(rejectNotifs1[0].recipient_whatsapp, '94772223344');
+  assert.ok(rejectNotifs1[0].message_text.includes('Nimali Fresh Mart'));
+  assert.ok(rejectNotifs1[0].message_text.includes('not approved'));
+  assert.ok(rejectNotifs1[0].message_text.includes('Unclear shop photo uploaded.'));
+
+  // Repeat rejection -> NO duplicate notification
+  const reject2 = await fetch(`${baseUrl}/api/admin/businesses/${bizId}/status`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+    body: JSON.stringify({ action: 'reject', reason: 'Repeated click' })
+  });
+  assert.equal(reject2.status, 200);
+  assert.equal(
+    db.prepare("SELECT COUNT(*) AS c FROM notifications WHERE business_id = ? AND event_type = 'business_rejected'").get(bizId).c,
+    1
+  );
+});
+
+test('14. External WhatsApp webhook/API failure never blocks business registration, approval, or rejection', async () => {
+  const http = require('node:http');
+  const failingServer = http.createServer((_req, res) => {
+    res.writeHead(500);
+    res.end('Provider Down');
+  });
+  await new Promise((resolve) => failingServer.listen(0, '127.0.0.1', resolve));
+  const failAddr = failingServer.address();
+  const prevWebhookUrl = config.whatsapp.webhookUrl;
+  config.whatsapp.webhookUrl = `http://127.0.0.1:${failAddr.port}/secret-hook-token-123`;
+
+  try {
+    const bootstrap = await (await fetch(`${baseUrl}/api/public/bootstrap`)).json();
+    const cat = bootstrap.categories[0];
+    const prov = bootstrap.provinces[0];
+    const dists = await (await fetch(`${baseUrl}/api/public/locations/districts?provinceId=${prov.id}`)).json();
+    const dss = await (await fetch(`${baseUrl}/api/public/locations/ds-divisions?districtId=${dists[0].id}`)).json();
+    const towns = await (await fetch(`${baseUrl}/api/public/locations/towns?dsDivisionId=${dss[0].id}`)).json();
+
+    const fd = new FormData();
+    fd.set('owner_name', 'Fail Resilient Owner');
+    fd.set('phone', '0774445566');
+    fd.set('whatsapp', '0774445566');
+    fd.set('email', '');
+    fd.set('owner_password', 'ResilientPass99');
+    fd.set('category_id', String(cat.id));
+    fd.set('business_name', 'Resilient Stores');
+    fd.set('description', 'Should register even when webhook fails.');
+    fd.set('province_id', String(prov.id));
+    fd.set('district_id', String(dists[0].id));
+    fd.set('ds_division_id', String(dss[0].id));
+    fd.set('town_id', String(towns[0].id));
+    fd.set('full_address', '44 Fail Safe Rd');
+    fd.set('google_maps_location', '6.9271, 79.8612');
+    fd.set('logo', new Blob([TINY_PNG], { type: 'image/png' }), 'logo.png');
+    fd.set('photo1', new Blob([TINY_PNG], { type: 'image/png' }), 'p1.png');
+    fd.set('photo2', new Blob([TINY_PNG], { type: 'image/png' }), 'p2.png');
+
+    const regRes = await fetch(`${baseUrl}/api/public/businesses/register`, { method: 'POST', body: fd });
+    assert.equal(regRes.status, 201);
+    const { id: bizId } = await regRes.json();
+
+    const db = getDb();
+    const regNotif = db
+      .prepare("SELECT * FROM notifications WHERE business_id = ? AND event_type = 'new_business_submission'")
+      .get(bizId);
+    assert.equal(regNotif.status, 'failed');
+    assert.equal(regNotif.channel, 'webhook');
+    assert.equal(regNotif.message_text.includes('secret-hook-token-123'), false);
+
+    const adminLogin = await fetch(`${baseUrl}/api/admin/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'nilan1616@gmail.com', password: config.admin.initialPassword })
+    });
+    const adminCookie = extractCookie(adminLogin, 'atozlk_admin_session');
+
+    const appRes = await fetch(`${baseUrl}/api/admin/businesses/${bizId}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ action: 'approve' })
+    });
+    assert.equal(appRes.status, 200);
+    assert.equal((await appRes.json()).status, 'approved');
+
+    const rejRes = await fetch(`${baseUrl}/api/admin/businesses/${bizId}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ action: 'reject', reason: 'Test fail safe rejection' })
+    });
+    assert.equal(rejRes.status, 200);
+    assert.equal((await rejRes.json()).status, 'rejected');
+
+    const rejNotif = db
+      .prepare("SELECT * FROM notifications WHERE business_id = ? AND event_type = 'business_rejected'")
+      .get(bizId);
+    assert.equal(rejNotif.status, 'failed');
+  } finally {
+    config.whatsapp.webhookUrl = prevWebhookUrl;
+    await new Promise((resolve) => failingServer.close(resolve));
+  }
+});

@@ -347,7 +347,6 @@ router.post(
       'owner_name',
       'phone',
       'whatsapp',
-      'email',
       'owner_password',
       'business_name',
       'description',
@@ -385,8 +384,8 @@ router.post(
       });
     }
 
-    const email = String(b.email).trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    const email = b.email !== undefined && b.email !== null ? String(b.email).trim().toLowerCase() : '';
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       cleanupUploadedFiles();
       return res.status(400).json({ error: 'INVALID_EMAIL', message: 'Please enter a valid email address.' });
     }
@@ -520,14 +519,48 @@ router.post(
       throw err;
     }
     const admin = getAdminWhatsAppContact();
-    await createWhatsAppNotification({
-      eventType: 'new_business_submission',
-      recipientRole: 'admin',
-      recipientPhone: admin.whatsapp,
-      recipientEmail: admin.email,
-      businessId,
-      messageText: `AtoZlk Market Place: New business registration pending approval!\nBusiness: ${String(b.business_name).trim()}\nOwner: ${String(b.owner_name).trim()}\nPhone: ${String(b.phone).trim()}`
-    });
+    try {
+      const catPlaceholders = categoryIds.map(() => '?').join(',');
+      const categoryNames = db
+        .prepare(`SELECT name_en FROM categories WHERE id IN (${catPlaceholders}) ORDER BY id ASC`)
+        .all(...categoryIds)
+        .map((c) => c.name_en)
+        .join(', ');
+      const provRow = db.prepare('SELECT name_en FROM provinces WHERE id = ?').get(provinceId);
+      const distRow = db.prepare('SELECT name_en FROM districts WHERE id = ?').get(districtId);
+      const dsRow = db.prepare('SELECT name_en FROM ds_divisions WHERE id = ?').get(dsDivisionId);
+      const townRow = townId ? db.prepare('SELECT name_en FROM towns WHERE id = ?').get(townId) : null;
+      const gnRow = gnDivisionId ? db.prepare('SELECT name_en FROM gn_divisions WHERE id = ?').get(gnDivisionId) : null;
+      const registeredWhatsapp = formatSriLankaWhatsApp(b.whatsapp) || String(b.whatsapp).trim();
+
+      const msgLines = [
+        'AtoZlk Market Place: NEW BUSINESS REGISTRATION waiting for Admin approval.',
+        `Business: ${String(b.business_name).trim()}`,
+        `Owner: ${String(b.owner_name).trim()}`,
+        `WhatsApp: ${registeredWhatsapp}`,
+        `Category: ${categoryNames || String(categoryId)}`,
+        `Province: ${provRow?.name_en || ''}`,
+        `District: ${distRow?.name_en || ''}`,
+        `DS Division: ${dsRow?.name_en || ''}`
+      ];
+      if (gnRow?.name_en) msgLines.push(`GN Division: ${gnRow.name_en}`);
+      if (townRow?.name_en) msgLines.push(`Town/Area: ${townRow.name_en}`);
+
+      await createWhatsAppNotification({
+        eventType: 'new_business_submission',
+        recipientRole: 'admin',
+        recipientPhone: admin.whatsapp,
+        recipientEmail: admin.email,
+        businessId,
+        messageText: msgLines.join('\n')
+      });
+    } catch (notifyErr) {
+      console.error('[WhatsApp Notification Failed]', {
+        eventType: 'new_business_submission',
+        businessId,
+        reason: notifyErr?.message || 'UNEXPECTED_ERROR'
+      });
+    }
 
     res.status(201).json({
       ok: true,

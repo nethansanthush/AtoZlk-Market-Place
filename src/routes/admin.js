@@ -470,20 +470,30 @@ router.patch('/businesses/:id/status', async (req, res) => {
   `).run(newStatus, rejectionReason, approvedAt, id);
 
   const statusMessages = {
-    approved: `Congratulations ${business.owner_name}! Your business "${business.business_name}" is now APPROVED and live on AtoZlk Market Place.`,
-    rejected: `Hello ${business.owner_name}, your business "${business.business_name}" submission on AtoZlk Market Place was not approved.${rejectionReason ? ` Reason: ${rejectionReason}` : ''}`,
+    approved: `Congratulations ${business.owner_name}! Your business "${business.business_name}" registration on AtoZlk Market Place has been APPROVED successfully.`,
+    rejected: `Hello ${business.owner_name}, your business "${business.business_name}" registration on AtoZlk Market Place was not approved.${rejectionReason ? ` Reason: ${rejectionReason}` : ''}`,
     hidden: `Hello ${business.owner_name}, your business "${business.business_name}" has been temporarily hidden from AtoZlk Market Place.`,
     suspended: `Hello ${business.owner_name}, your business "${business.business_name}" on AtoZlk Market Place has been suspended. Please contact Admin.`
   };
 
-  await createWhatsAppNotification({
-    eventType: `business_${newStatus}`,
-    recipientRole: 'owner',
-    recipientPhone: business.whatsapp || business.phone,
-    recipientEmail: business.email,
-    businessId: id,
-    messageText: statusMessages[newStatus]
-  });
+  if (business.status !== newStatus) {
+    try {
+      await createWhatsAppNotification({
+        eventType: `business_${newStatus}`,
+        recipientRole: 'owner',
+        recipientPhone: business.whatsapp || business.phone,
+        recipientEmail: business.email,
+        businessId: id,
+        messageText: statusMessages[newStatus]
+      });
+    } catch (notifyErr) {
+      console.error('[WhatsApp Notification Failed]', {
+        eventType: `business_${newStatus}`,
+        businessId: id,
+        reason: notifyErr?.message || 'UNEXPECTED_ERROR'
+      });
+    }
+  }
 
   res.json({ ok: true, status: newStatus });
 });
