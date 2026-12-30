@@ -1461,16 +1461,17 @@
       if (contactWa) contactWa.href = state.adminContact.adWhatsAppUrl;
       const contactCall = document.getElementById('contactCallBtn');
       if (contactCall) contactCall.href = `tel:${state.adminContact.phone}`;
+      const publicContactEmail = 'atozgroup.lk@gmail.com';
       const contactEmail = document.getElementById('contactEmailBtn');
-      if (contactEmail) contactEmail.href = `mailto:${state.adminContact.email}`;
+      if (contactEmail) contactEmail.href = `mailto:${publicContactEmail}`;
 
       document.getElementById('footerAdminName').textContent = state.adminContact.name;
       const waLink = document.getElementById('footerAdminWa');
       waLink.textContent = state.adminContact.whatsapp;
       waLink.href = state.adminContact.adWhatsAppUrl;
       const emailLink = document.getElementById('footerAdminEmail');
-      emailLink.textContent = state.adminContact.email;
-      emailLink.href = `mailto:${state.adminContact.email}`;
+      emailLink.textContent = publicContactEmail;
+      emailLink.href = `mailto:${publicContactEmail}`;
     }
   }
 
